@@ -234,4 +234,39 @@ final class NeverlandCoreTests: XCTestCase {
         XCTAssertThrowsError(try BedrockEndpoint(host: "play.example.net", port: 0))
         XCTAssertThrowsError(try BedrockEndpoint(host: "play.example.net", port: 65536))
     }
+    func testICECandidateParsesHostCandidate() throws {
+        let candidate = try ICECandidate.parse(
+            "candidate:1 1 udp 2130706431 192.168.1.20 5000 typ host"
+        )
+        XCTAssertEqual(candidate.foundation, "1")
+        XCTAssertEqual(candidate.component, 1)
+        XCTAssertEqual(candidate.transport, "udp")
+        XCTAssertEqual(candidate.priority, 2130706431)
+        XCTAssertEqual(candidate.address, "192.168.1.20")
+        XCTAssertEqual(candidate.port, 5000)
+        XCTAssertEqual(candidate.type, .host)
+    }
+
+    func testICEChecklistOrdersAndAdvancesPairState() throws {
+        let localA = try ICECandidate.parse("candidate:1 1 udp 200 192.0.2.1 5000 typ host")
+        let localB = try ICECandidate.parse("candidate:2 1 udp 100 192.0.2.2 5001 typ host")
+        let remote = try ICECandidate.parse("candidate:3 1 udp 150 198.51.100.1 6000 typ srflx")
+        var checklist = try ICEChecklist(local: [localA, localB], remote: [remote])
+        XCTAssertEqual(checklist.pairs.count, 2)
+        XCTAssertGreaterThan(checklist.pairs[0].priority, checklist.pairs[1].priority)
+        XCTAssertEqual(checklist.pairs[0].state, .frozen)
+
+        checklist.markNextPairWaiting()
+        XCTAssertEqual(checklist.pairs[0].state, .waiting)
+        checklist.beginNextCheck()
+        XCTAssertEqual(checklist.pairs[0].state, .inProgress)
+        checklist.completeNextCheck(succeeded: true)
+        XCTAssertEqual(checklist.pairs[0].state, .succeeded)
+    }
+
+    func testICECandidateRejectsInvalidPortAndComponent() {
+        XCTAssertThrowsError(try ICECandidate.parse("candidate:1 1 udp 100 192.0.2.1 0 typ host"))
+        XCTAssertThrowsError(try ICECandidate.parse("candidate:1 3 udp 100 192.0.2.1 5000 typ host"))
+    }
+
 }
