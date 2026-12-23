@@ -23,9 +23,9 @@ The repository currently contains:
 - Local selection state, share, and delete actions
 - NetherNet /v1/join server metadata checker
 - Initial LAN Bridge status screen and architecture plan
-- Unit tests and GitHub Actions CI
+- Unit tests and GitHub Actions CI (Swift package tests + iOS Simulator build artifact)
 
-**The LAN bridge is not working yet.** The iPhone does not currently advertise a Minecraft-compatible LAN world, accept a Switch connection, authenticate to an upstream world, or forward game traffic. The server checker only reads metadata. Imported resource packs remain inside Neverland and are not applied to Minecraft.
+**Current testable milestone:** the app builds for iOS Simulator, and the Network Test screen can send a real STUN UDP Binding Request and a single authenticated ICE connectivity check when supplied with a compatible peer's candidate and credentials. The simulator build is published as a GitHub Actions artifact. A physical-iPhone IPA still requires Apple signing assets as described in [iOS signing setup](docs/IOS_SIGNING.md).\n\n**The LAN bridge is not working yet.** The iPhone does not currently advertise a Minecraft-compatible LAN world, accept a Switch connection, authenticate to an upstream world, or forward game traffic. The server checker only reads metadata. Imported resource packs remain inside Neverland and are not applied to Minecraft.
 
 ## Architecture direction
 
