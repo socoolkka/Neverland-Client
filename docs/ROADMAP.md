@@ -37,7 +37,7 @@
 - [ ] Implement current NetherNet LAN discovery on UDP 7551
 - [ ] Verify discovery packet versions against current Switch Bedrock
 - [ ] Implement the local Bedrock join handshake
-- [ ] Implement authenticated upstream NetherNet connection
+- [x] Track NetherNet signaling sessions, offers, answers, candidates, and errors\n- [ ] Implement ICE-lite/STUN connectivity checks and UDP socket lifecycle\n- [ ] Implement authenticated upstream NetherNet connection
 - [ ] Implement Switch-to-upstream packet bridging
 - [ ] Add reconnect, timeout, and connection diagnostics
 - [ ] Verify with a physical Switch and current Minecraft versions
