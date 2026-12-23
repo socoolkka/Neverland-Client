@@ -25,6 +25,26 @@ final class NeverlandCoreTests: XCTestCase {
         XCTAssertThrowsError(try ResourcePackImportPolicy.descriptor(for: "notes.txt"))
     }
 
+    func testBedrockServerInfoDecodesDocumentedNetherNetResponse() throws {
+        let json = """
+        {
+          "name": "Test Server",
+          "protocol": 2177,
+          "version": "1.26.50",
+          "level": "Bedrock level",
+          "players": 2,
+          "maxPlayers": 10,
+          "gameType": 0
+        }
+        """.data(using: .utf8)!
+
+        let info = try JSONDecoder().decode(BedrockServerInfo.self, from: json)
+        XCTAssertEqual(info.name, "Test Server")
+        XCTAssertEqual(info.protocolVersion, 2177)
+        XCTAssertEqual(info.players, 2)
+        XCTAssertEqual(info.maxPlayers, 10)
+    }
+
     func testProxyConfigurationDefaultsToNetherNet() throws {
         let endpoint = try BedrockEndpoint(host: "play.example.net")
         let configuration = BedrockProxyConfiguration(endpoint: endpoint)
