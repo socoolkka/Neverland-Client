@@ -149,7 +149,7 @@ public enum NetherNetDiscoveryCodec {
             let innerLength = Int(try innerCursor.readUInt16())
             let innerType = try innerCursor.readUInt16()
             let innerSender = try innerCursor.readUInt64()
-            let innerVersion = try innerCursor.readUInt64()
+            _ = try innerCursor.readUInt64()
             guard innerType == packetMessage, innerSender == sender, innerLength == inner.count else {
                 throw NetherNetDiscoveryError.invalidPacket
             }
@@ -328,11 +328,6 @@ private struct DataCursor {
 
 private extension Data {
     mutating func appendUInt16(_ value: UInt16) {
-        var little = value.littleEndian
-        Swift.withUnsafeBytes(of: &little) { append(contentsOf: $0) }
-    }
-
-    mutating func appendUInt32(_ value: UInt32) {
         var little = value.littleEndian
         Swift.withUnsafeBytes(of: &little) { append(contentsOf: $0) }
     }
