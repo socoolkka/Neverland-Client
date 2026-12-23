@@ -8,9 +8,6 @@ packages:
   ZIPFoundation:
     url: https://github.com/weichsel/ZIPFoundation.git
     from: 0.9.0
-  WebRTC:
-    url: https://github.com/stasel/WebRTC.git
-    from: 154.0.0
 targets:
   NeverlandClient:
     type: application
@@ -20,7 +17,6 @@ targets:
       - path: Sources/NeverlandCore
     dependencies:
       - package: ZIPFoundation
-      - package: WebRTC
       - framework: Vendor/NeverlandBridge.xcframework
     settings:
       base:
