@@ -1,7 +1,7 @@
 import Foundation
 import CryptoKit
 
-public enum ICEControllingRole: Sendable {
+public enum ICEControllingRole: Equatable, Sendable {
     case controlling
     case controlled
 }
@@ -54,7 +54,7 @@ public enum ICESTUNCodec {
         integrityInput.append(attributes)
         let key = SymmetricKey(data: Data(password.utf8))
         let mac = HMAC<Insecure.SHA1>.authenticationCode(for: integrityInput, using: key)
-        var integrityValue = Data(mac)
+        let integrityValue = Data(mac)
         appendAttribute(messageIntegrity, integrityValue, to: &attributes)
 
         let finalLength = attributes.count + 8
