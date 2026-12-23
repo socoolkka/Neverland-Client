@@ -9,17 +9,34 @@ Build an original Minecraft Bedrock companion/client experience for iOS, inspire
 1. **iOS app shell** — SwiftUI navigation, settings, profiles, file import, and user-facing controls.
 2. **Client core** — module registry, configuration, profile management, and resource-pack metadata.
 3. **Resource-pack pipeline** — import .mcpack, .mcaddon, and .zip files; validate archives and manifests; preserve originals; report unsupported or malformed packs.
-4. **Bedrock integration** — investigate supported iOS integration and networking options. Keep this behind interfaces until protocol and platform constraints are verified.
-5. **In-game features** — implement only features supported by documented Bedrock APIs, resource packs, behavior packs, or a verified proxy integration.
+4. **Bedrock transport layer** — transport selection, endpoint configuration, connection lifecycle, and protocol adapters.
+5. **Proxy runtime** — a separately testable runtime implementing BedrockProxyRuntime. No concrete runtime is included yet.
+6. **In-game features** — implement only features supported by documented Bedrock APIs, resource packs, behavior packs, or a verified integration.
 
-## Important platform constraints
+## Transport direction
 
-- A normal iOS app cannot inject a DLL into Minecraft or freely inspect or modify another app's process.
-- An iOS app cannot assume it can remain active indefinitely in the background as a local server.
+- Target NetherNet first. Current Bedrock documentation identifies NetherNet as the default transport for dedicated servers and describes it as WebRTC-based.
+- Keep legacy RakNet isolated as a compatibility transport only. Do not build the primary client around it.
+- Minecraft's network protocol is not a supported public API for end-user applications and may change between releases.
+- The runtime must negotiate and validate the actual transport; a configuration model alone does not establish a working connection.
+
+## iOS integration constraints
+
+- A normal iOS app cannot inject code into Minecraft or freely inspect or modify another app's process.
+- A normal app cannot assume it can remain active indefinitely in the background as a local server.
+- Network Extension packet tunnels require the appropriate entitlement and an app extension target.
+- Apple's Network Extension guidance says a packet tunnel provider is not intended to host a local network listener or proxy server. Therefore, do not treat a packet tunnel as a shortcut to a localhost Bedrock proxy.
+- Per-app traffic routing on iOS has management restrictions. Any transparent interception design must be validated against Apple's current deployment requirements before implementation.
 - Importing a pack into Neverland's sandbox does not automatically install or activate it in Minecraft.
-- Applying packs must use a supported Minecraft import/share workflow or a verified integration path.
-- A network proxy must be tested against current Bedrock protocol behavior and iOS lifecycle restrictions before it is treated as viable.
 
-## Initial implementation boundary
+## Current implementation boundary
 
-The first milestone is a buildable Swift core with unit tests. It does not yet connect to Minecraft, proxy Bedrock traffic, extract archives, or activate packs in-game. Those capabilities require separate implementation and device testing.
+The current code provides endpoint validation, a NetherNet-first transport configuration, a runtime protocol contract, and a status screen. It does not yet implement WebRTC signalling, NetherNet packet transport, RakNet forwarding, Minecraft authentication, a Network Extension, or an active proxy connection.
+
+## References
+
+- Bedrock protocol overview: https://minecraft.wiki/w/Bedrock_Edition_protocol
+- Microsoft protocol support notice: https://learn.microsoft.com/en-us/minecraft/creator/documents/moreinfosources
+- Apple Packet Tunnel Provider: https://developer.apple.com/documentation/networkextension/packet-tunnel-provider
+- Apple Network Extension deployment: https://developer.apple.com/documentation/technotes/tn3134-network-extension-provider-deployment
+- Apple packet tunnel use-case guidance: https://developer.apple.com/documentation/technotes/tn3120-expected-use-cases-for-network-extension-packet-tunnel-providers
