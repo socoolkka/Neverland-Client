@@ -24,3 +24,6 @@ The workflow builds for the physical iOS device SDK (`iphoneos`) with code signi
 ## Current feature status
 
 This workflow only creates an installable package for KSign. It does not mean the Switch join handshake, authenticated upstream Bedrock connection, packet bridge, resource-pack application to Minecraft, or in-game mods are complete. Those still require implementation and physical Switch testing.
+
+
+Current build target: iOS 16 or later. The IPA is unsigned; import it into KSign and sign it with a certificate and provisioning profile that include the device.
