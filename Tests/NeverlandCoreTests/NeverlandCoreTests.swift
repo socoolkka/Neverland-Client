@@ -269,4 +269,32 @@ final class NeverlandCoreTests: XCTestCase {
         XCTAssertThrowsError(try ICECandidate.parse("candidate:1 3 udp 100 192.0.2.1 5000 typ host"))
     }
 
+    func testICESTUNRequestContainsBindingHeaderAndTransactionID() throws {
+        let transaction = Data((0..<12).map(UInt8.init))
+        let request = try ICESTUNCodec.makeBindingRequest(
+            username: "remote:local",
+            password: "remote-password",
+            priority: 123456,
+            role: .controlling,
+            tieBreaker: 987654,
+            transactionID: transaction
+        )
+        XCTAssertEqual(request.transactionID, transaction)
+        XCTAssertEqual(request.bytes.count % 4, 0)
+        XCTAssertEqual(request.bytes[0], 0)
+        XCTAssertEqual(request.bytes[1], 1)
+        XCTAssertEqual(request.bytes.subdata(in: 8..<20), transaction)
+        XCTAssertEqual(Int(request.bytes[2]) * 256 + Int(request.bytes[3]), request.bytes.count - 20)
+    }
+
+    func testICESTUNRequestRejectsMissingCredentials() {
+        XCTAssertThrowsError(try ICESTUNCodec.makeBindingRequest(
+            username: "",
+            password: "password",
+            priority: 1,
+            role: .controlled,
+            tieBreaker: 1
+        ))
+    }
+
 }
