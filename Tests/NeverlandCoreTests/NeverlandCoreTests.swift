@@ -51,6 +51,28 @@ final class NeverlandCoreTests: XCTestCase {
         XCTAssertThrowsError(try ResourcePackManifestParser.parse(json))
     }
 
+    func testNetherNetDiscoveryRequestRoundTrips() throws {
+        let request = NetherNetDiscoveryPacket(type: 0, senderID: 0x1234567890abcdef)
+        let encoded = try NetherNetDiscoveryCodec.encode(request)
+        let decoded = try NetherNetDiscoveryCodec.decode(encoded)
+        XCTAssertEqual(decoded, request)
+        XCTAssertTrue(NetherNetDiscoveryCodec.isDiscoveryRequest(decoded))
+    }
+
+    func testNetherNetServerCardHasVersionSevenHeader() {
+        let card = NetherNetServerCard(
+            name: "Neverland",
+            protocolVersion: 2259,
+            version: "1.26.70",
+            levelName: "Neverland World",
+            players: 0,
+            maxPlayers: 10,
+            gameType: 0,
+            nonce: "test-nonce"
+        )
+        XCTAssertEqual(card.encoded().first, 7)
+    }
+
     func testBedrockServerInfoDecodesDocumentedNetherNetResponse() throws {
         let json = """
         {
