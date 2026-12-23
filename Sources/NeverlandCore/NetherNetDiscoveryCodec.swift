@@ -113,11 +113,9 @@ public enum NetherNetDiscoveryCodec {
         let plaintext = try crypt(ciphertext, operation: CCOperation(kCCDecrypt))
         guard plaintext.count >= 20 else { throw NetherNetDiscoveryError.invalidPacket }
 
-        let payloadLength = Int(plaintext[plaintext.count - 1])
-        guard payloadLength > 0, payloadLength <= kCCBlockSizeAES128, payloadLength <= plaintext.count else {
-            throw NetherNetDiscoveryError.invalidPadding
-        }
-        let payload = Data(plaintext.dropLast(payloadLength))
+        // CCCrypt with kCCOptionPKCS7Padding removes PKCS#7 padding during
+        // decryption, so the returned plaintext is already the original payload.
+        let payload = plaintext
         guard Data(HMAC<SHA256>.authenticationCode(for: payload, using: SymmetricKey(data: key))) == expectedMAC else {
             throw NetherNetDiscoveryError.invalidChecksum
         }
