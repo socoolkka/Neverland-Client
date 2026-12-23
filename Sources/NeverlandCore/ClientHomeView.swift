@@ -35,6 +35,17 @@ public struct ClientHomeView: View {
                     }
                     .buttonStyle(.plain)
 
+                    NavigationLink {
+                        BedrockProxyStatusView()
+                    } label: {
+                        homeCard(
+                            title: "Bedrock Proxy",
+                            subtitle: "Connection layer development",
+                            symbol: "point.3.connected.trianglepath.dotted"
+                        )
+                    }
+                    .buttonStyle(.plain)
+
                     homeCard(
                         title: "Modules",
                         subtitle: "Module system foundation",
@@ -57,7 +68,6 @@ public struct ClientHomeView: View {
                 }
                 .padding(22)
             }
-            .toolbar(.hidden, for: .navigationBar)
         }
         .preferredColorScheme(.dark)
     }
