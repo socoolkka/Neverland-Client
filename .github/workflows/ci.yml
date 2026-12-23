@@ -1,5 +1,8 @@
 name: Swift CI
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 on:
   push:
     branches: [main]
@@ -44,6 +47,8 @@ jobs:
           "$(go env GOPATH)/bin/gomobile" init
           mkdir -p "$GITHUB_WORKSPACE/Vendor"
           "$(go env GOPATH)/bin/gomobile" bind -target=ios -iosversion=16.0 -o "$GITHUB_WORKSPACE/Vendor/NeverlandBridge.xcframework" .
+          find "$GITHUB_WORKSPACE/Vendor/NeverlandBridge.xcframework" -path "*Headers*" -type f -maxdepth 8 -print
+          grep -R "GoBridge" "$GITHUB_WORKSPACE/Vendor/NeverlandBridge.xcframework"
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate Xcode project
