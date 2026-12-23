@@ -17,10 +17,13 @@ public final class NetherNetLANDiscoveryService: ObservableObject {
     @Published public private(set) var lastSignal: String?
     @Published public private(set) var lastSignalKind: NetherNetSignalKind?
     @Published public private(set) var lastConnectionID: UInt64?
+    @Published public private(set) var signalingState: NetherNetSignalingState = .idle
+    @Published public private(set) var remoteCandidateCount = 0
 
     private var listener: NWListener?
     private let queue = DispatchQueue(label: "com.neverland.nethernet-discovery")
     private var serverCard: NetherNetServerCard?
+    private var signalingSession = NetherNetSignalingSession()
     private var networkID = UInt64.random(in: 1...UInt64.max)
 
     public init() {}
@@ -61,6 +64,9 @@ public final class NetherNetLANDiscoveryService: ObservableObject {
         listener?.cancel()
         listener = nil
         serverCard = nil
+        signalingSession.reset()
+        signalingState = .idle
+        remoteCandidateCount = 0
         state = .stopped
     }
 
@@ -137,6 +143,13 @@ public final class NetherNetLANDiscoveryService: ObservableObject {
         }
         lastSignalKind = signal.kind
         lastConnectionID = signal.connectionID
+        do {
+            try signalingSession.receive(signal)
+            signalingState = signalingSession.state
+            remoteCandidateCount = signalingSession.remoteCandidates.count
+        } catch {
+            // Ignore out-of-session signaling rather than corrupting the active session.
+        }
     }
 
     private func send(_ data: Data, on connection: NWConnection, completion: @escaping () -> Void) {
