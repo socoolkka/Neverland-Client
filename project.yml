@@ -21,6 +21,7 @@ targets:
     dependencies:
       - package: ZIPFoundation
       - package: WebRTC
+      - framework: Vendor/NeverlandBridge.xcframework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.neverland.client
