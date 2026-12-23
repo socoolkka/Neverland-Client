@@ -55,7 +55,6 @@ public struct ResourcePackManagerView: View {
             .padding(20)
         }
         .navigationTitle("Resource Packs")
-        .navigationBarTitleDisplayMode(.inline)
         .fileImporter(
             isPresented: $isImporterPresented,
             allowedContentTypes: [.item],
