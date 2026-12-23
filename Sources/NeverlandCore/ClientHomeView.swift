@@ -46,6 +46,17 @@ public struct ClientHomeView: View {
                     }
                     .buttonStyle(.plain)
 
+                    NavigationLink {
+                        ConnectivityTestView()
+                    } label: {
+                        homeCard(
+                            title: "Network Test",
+                            subtitle: "Run STUN and ICE UDP connectivity checks",
+                            symbol: "network"
+                        )
+                    }
+                    .buttonStyle(.plain)
+
                     homeCard(
                         title: "Modules",
                         subtitle: "Module system foundation",
