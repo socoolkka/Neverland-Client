@@ -1,21 +1,23 @@
 # Neverland Client
 
-An original iOS companion/client project for Minecraft Bedrock.
+An original iOS client project for Minecraft Bedrock.
 
 ## Current status
 
-This repository contains the initial Swift core foundation:
-- Basic module registry
-- Resource-pack file type recognition for .mcpack, .mcaddon, and .zip
-- Unit tests
-- GitHub Actions workflow
+The repository contains an early Swift foundation and SwiftUI screens:
+- Module registry foundation
+- Dark Neverland home screen
+- Resource Pack Manager with iOS document picker
+- Local import and persistence for .mcpack, .mcaddon, and .zip files
+- Local enable/disable state, share, and delete actions
+- Unit tests and GitHub Actions CI
 
-**This is an early foundation, not a working Minecraft proxy or finished iOS app yet.** Minecraft connectivity, archive extraction, pack activation, and in-game HUD integration are not implemented.
+**This is not yet a working Minecraft proxy or a finished installable iOS app.** The pack manager currently stores imported files inside Neverland. Its enabled state does not activate packs inside Minecraft. Minecraft handoff, archive inspection, manifest parsing, proxy networking, and in-game HUD integration are not implemented.
 
-## Development
+## Swift package
 
 Run the core tests on a Mac with Swift 5.9 or later:
 
     swift test
 
-See [Architecture](docs/ARCHITECTURE.md) and [Roadmap](docs/ROADMAP.md).
+See [Architecture](docs/ARCHITECTURE.md), [iOS UI integration](docs/IOS_SETUP.md), and [Roadmap](docs/ROADMAP.md).
