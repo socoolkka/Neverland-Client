@@ -1,58 +1,57 @@
-name: Build installable IPA
+name: Build unsigned IPA for KSign
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 jobs:
-  build-ipa:
+  build-unsigned-ipa:
     runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Install XcodeGen
         run: brew install xcodegen
+
       - name: Generate Xcode project
         run: xcodegen generate
-      - name: Import signing assets
-        env:
-          CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}
-          CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
-          PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
-          KEYCHAIN_PASSWORD: ${{ secrets.IOS_KEYCHAIN_PASSWORD }}
+
+      - name: Build device app without signing
         run: |
           set -euo pipefail
-          for value in "$CERTIFICATE_BASE64" "$CERTIFICATE_PASSWORD" "$PROFILE_BASE64" "$KEYCHAIN_PASSWORD"; do
-            if [ -z "$value" ]; then echo "Missing signing secret; see docs/IOS_SIGNING.md"; exit 1; fi
-          done
-          CERT_PATH="$RUNNER_TEMP/signing.p12"
-          PROFILE_PATH="$RUNNER_TEMP/profile.mobileprovision"
-          KEYCHAIN_PATH="$RUNNER_TEMP/build.keychain-db"
-          echo "$CERTIFICATE_BASE64" | base64 --decode > "$CERT_PATH"
-          echo "$PROFILE_BASE64" | base64 --decode > "$PROFILE_PATH"
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security import "$CERT_PATH" -P "$CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
-          security list-keychain -d user -s "$KEYCHAIN_PATH"
-          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
-          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' /dev/stdin <<< "$(security cms -D -i "$PROFILE_PATH")")
-          cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
-          echo "PROFILE_UUID=$PROFILE_UUID" >> "$GITHUB_ENV"
-      - name: Archive app
+          xcodebuild \
+            -project NeverlandClient.xcodeproj \
+            -scheme NeverlandClient \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA for KSign
         run: |
-          xcodebuild -project NeverlandClient.xcodeproj -scheme NeverlandClient -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/NeverlandClient.xcarchive" CODE_SIGN_STYLE=Manual PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID" archive
-      - name: Export signed IPA
-        run: |
-          cat > "$RUNNER_TEMP/ExportOptions.plist" <<'PLIST'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict><key>method</key><string>ad-hoc</string><key>signingStyle</key><string>manual</string><key>stripSwiftSymbols</key><true/></dict></plist>
-          PLIST
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/NeverlandClient.xcarchive" -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
-      - name: Upload IPA
+          set -euo pipefail
+          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/NeverlandClient.app"
+          test -d "$APP_PATH"
+          test -f "$APP_PATH/Info.plist"
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$APP_PATH/Info.plist")
+          test -f "$APP_PATH/$EXECUTABLE"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          ditto "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/NeverlandClient.app"
+          cd "$RUNNER_TEMP/ipa"
+          /usr/bin/zip -qry "$GITHUB_WORKSPACE/NeverlandClient-KSign-Unsigned.ipa" Payload
+          /usr/bin/file "$GITHUB_WORKSPACE/NeverlandClient-KSign-Unsigned.ipa"
+          test -s "$GITHUB_WORKSPACE/NeverlandClient-KSign-Unsigned.ipa"
+
+      - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
         with:
-          name: NeverlandClient-IPA
-          path: ${{ runner.temp }}/export/*.ipa
+          name: NeverlandClient-KSign-Unsigned-IPA
+          path: NeverlandClient-KSign-Unsigned.ipa
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
