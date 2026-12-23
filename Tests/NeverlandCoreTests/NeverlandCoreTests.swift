@@ -59,6 +59,50 @@ final class NeverlandCoreTests: XCTestCase {
         XCTAssertTrue(NetherNetDiscoveryCodec.isDiscoveryRequest(decoded))
     }
 
+
+    func testNetherNetSignalMessageRoundTrips() throws {
+        let encoded = try NetherNetDiscoveryCodec.message(
+            senderID: 10,
+            recipientID: 20,
+            text: "CONNECTREQUEST 123 offer"
+        )
+        let decoded = try NetherNetDiscoveryCodec.decode(encoded)
+        XCTAssertEqual(decoded.type, 2)
+        XCTAssertEqual(decoded.senderID, 10)
+        XCTAssertEqual(decoded.recipientID, 20)
+        XCTAssertEqual(decoded.message, "CONNECTREQUEST 123 offer")
+    }
+
+    func testNetherNetReliableSignalAndAcknowledgementRoundTrip() throws {
+        let encoded = try NetherNetDiscoveryCodec.reliableMessage(
+            senderID: 10,
+            recipientID: 20,
+            nonce: 30,
+            sequence: 40,
+            text: "CONNECTREQUEST 123 offer"
+        )
+        let decoded = try NetherNetDiscoveryCodec.decode(encoded)
+        XCTAssertEqual(decoded.type, 3)
+        XCTAssertEqual(decoded.senderID, 10)
+        XCTAssertEqual(decoded.recipientID, 20)
+        XCTAssertEqual(decoded.nonce, 30)
+        XCTAssertEqual(decoded.sequence, 40)
+        XCTAssertEqual(decoded.message, "CONNECTREQUEST 123 offer")
+
+        let ack = try NetherNetDiscoveryCodec.acknowledgement(
+            senderID: 20,
+            recipientID: 10,
+            nonce: 30,
+            sequence: 40
+        )
+        let decodedAck = try NetherNetDiscoveryCodec.decode(ack)
+        XCTAssertEqual(decodedAck.type, 4)
+        XCTAssertEqual(decodedAck.senderID, 20)
+        XCTAssertEqual(decodedAck.recipientID, 10)
+        XCTAssertEqual(decodedAck.nonce, 30)
+        XCTAssertEqual(decodedAck.sequence, 40)
+    }
+
     func testNetherNetServerCardHasVersionSevenHeader() {
         let card = NetherNetServerCard(
             name: "Neverland",
