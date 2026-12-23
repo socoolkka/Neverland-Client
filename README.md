@@ -14,10 +14,13 @@ An original iOS Minecraft Bedrock client project, targeting a Nintendo Switch + 
 
 The repository currently contains:
 - Swift package foundation and SwiftUI screens
+- Native iOS app target (`project.yml` and `App/NeverlandApp.swift`)
+- XcodeGen-based iOS Simulator build in CI
 - Dark Neverland home screen
 - Resource Pack Manager with iOS document picker
-- Local import and persistence for .mcpack, .mcaddon, and .zip files
-- Local enable/disable state, share, and delete actions
+- Local import and persistence for `.mcpack`, `.mcaddon`, and `.zip` files
+- ZIP archive inspection and Bedrock `manifest.json` metadata parsing
+- Local selection state, share, and delete actions
 - NetherNet /v1/join server metadata checker
 - Initial LAN Bridge status screen and architecture plan
 - Unit tests and GitHub Actions CI
