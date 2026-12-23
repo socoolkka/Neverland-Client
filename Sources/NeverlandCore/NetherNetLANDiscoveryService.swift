@@ -15,6 +15,8 @@ public final class NetherNetLANDiscoveryService: ObservableObject {
     @Published public private(set) var requestsAnswered = 0
     @Published public private(set) var reliableSignalsAcknowledged = 0
     @Published public private(set) var lastSignal: String?
+    @Published public private(set) var lastSignalKind: NetherNetSignalKind?
+    @Published public private(set) var lastConnectionID: UInt64?
 
     private var listener: NWListener?
     private let queue = DispatchQueue(label: "com.neverland.nethernet-discovery")
@@ -100,12 +102,15 @@ public final class NetherNetLANDiscoveryService: ObservableObject {
             return
         }
 
-        // NetherNet 26.70 reliable signaling messages must be acknowledged before
-        // the peer will consider delivery complete. This is transport support only:
-        // WebRTC offer/answer negotiation is implemented by the next session layer.
+        if packet.type == 2, let text = packet.message {
+            processSignal(text)
+            return
+        }
+
+        // Reliable signaling (Bedrock 26.70+) is acknowledged even if the
+        // application-level envelope is malformed, preventing needless retransmits.
         guard packet.type == 3,
               packet.recipientID == networkID,
-              let recipient = packet.recipientID,
               let nonce = packet.nonce,
               let sequence = packet.sequence,
               let text = packet.message,
@@ -117,11 +122,21 @@ public final class NetherNetLANDiscoveryService: ObservableObject {
               )
         else { return }
 
-        lastSignal = text
         send(acknowledgement, on: connection) { [weak self] in
             self?.reliableSignalsAcknowledged += 1
         }
-        _ = recipient
+        processSignal(text)
+    }
+
+    private func processSignal(_ text: String) {
+        lastSignal = text
+        guard let signal = try? NetherNetSignal.parse(text) else {
+            lastSignalKind = nil
+            lastConnectionID = nil
+            return
+        }
+        lastSignalKind = signal.kind
+        lastConnectionID = signal.connectionID
     }
 
     private func send(_ data: Data, on connection: NWConnection, completion: @escaping () -> Void) {
