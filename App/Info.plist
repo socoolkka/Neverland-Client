@@ -18,6 +18,11 @@
     <string>1</string>
     <key>LSRequiresIPhoneOS</key>
     <true/>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsLocalNetworking</key>
+        <true/>
+    </dict>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Neverland Client needs local network access to discover and connect with Minecraft on your Nintendo Switch.</string>
     <key>UILaunchScreen</key>
