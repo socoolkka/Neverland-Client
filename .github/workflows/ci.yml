@@ -27,4 +27,11 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
       - name: Build iOS Simulator app
-        run: xcodebuild -project NeverlandClient.xcodeproj -scheme NeverlandClient -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
+        run: xcodebuild -project NeverlandClient.xcodeproj -scheme NeverlandClient -sdk iphonesimulator -configuration Debug -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO build
+      - name: Upload simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: NeverlandClient-iOS-Simulator
+          path: ${{ runner.temp }}/DerivedData/Build/Products/Debug-iphonesimulator/NeverlandClient.app
+          if-no-files-found: error
+          retention-days: 7
