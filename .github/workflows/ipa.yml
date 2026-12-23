@@ -1,8 +1,5 @@
 name: Build unsigned IPA for KSign
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 on:
   workflow_dispatch:
   push:
@@ -11,6 +8,7 @@ on:
 jobs:
   build-unsigned-ipa:
     runs-on: macos-15
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
