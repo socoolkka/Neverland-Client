@@ -269,6 +269,41 @@ final class NeverlandCoreTests: XCTestCase {
         XCTAssertThrowsError(try ICECandidate.parse("candidate:1 3 udp 100 192.0.2.1 5000 typ host"))
     }
 
+
+    func testSTUNBindingRequestHasRFC5389Header() throws {
+        let transactionID = Data((0..<12).map(UInt8.init))
+        let request = try STUNMessage.bindingRequest(transactionID: transactionID)
+        XCTAssertEqual(request.count, 20)
+        XCTAssertEqual(Array(request.prefix(2)), [0x00, 0x01])
+        XCTAssertEqual(Array(request[4..<8]), [0x21, 0x12, 0xA4, 0x42])
+        XCTAssertEqual(request.subdata(in: 8..<20), transactionID)
+    }
+
+    func testSTUNXorMappedAddressRoundTrips() throws {
+        let transactionID = Data((0..<12).map { UInt8($0 + 1) })
+        let encoded = try STUNMessage.bindingSuccess(
+            transactionID: transactionID,
+            mappedAddress: "203.0.113.9",
+            mappedPort: 54321
+        )
+        let decoded = try STUNMessage.decode(encoded)
+        XCTAssertEqual(decoded.type, .bindingSuccessResponse)
+        XCTAssertEqual(decoded.transactionID, transactionID)
+        XCTAssertEqual(decoded.xorMappedIPv4?.address, "203.0.113.9")
+        XCTAssertEqual(decoded.xorMappedIPv4?.port, 54321)
+    }
+
+    func testSTUNDecoderRejectsIncorrectMessageLength() throws {
+        let transactionID = Data(repeating: 7, count: 12)
+        var encoded = try STUNMessage.bindingRequest(transactionID: transactionID)
+        encoded[3] = 4
+        XCTAssertThrowsError(try STUNMessage.decode(encoded))
+    }
+
+    func testSTUNDecoderRejectsTruncatedHeader() {
+        XCTAssertThrowsError(try STUNMessage.decode(Data([0x00, 0x01, 0x00])))
+    }
+
     func testICESTUNRequestContainsBindingHeaderAndTransactionID() throws {
         let transaction = Data((0..<12).map(UInt8.init))
         let request = try ICESTUNCodec.makeBindingRequest(
