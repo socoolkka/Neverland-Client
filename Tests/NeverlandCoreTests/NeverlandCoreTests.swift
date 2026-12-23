@@ -216,6 +216,53 @@ final class NeverlandCoreTests: XCTestCase {
         XCTAssertEqual(info.maxPlayers, 10)
     }
 
+
+    func testNetherNetProtocolTargetsLatestStableBedrockVersion() {
+        XCTAssertEqual(NetherNetProtocol.gameVersion, "1.26.71")
+        XCTAssertEqual(NetherNetProtocol.protocolVersion, 2259)
+    }
+
+    func testNetherNetUnfragmentedReliableFrameRoundTrips() throws {
+        let message = Data("bedrock-packet".utf8)
+        var receiver = NetherNetDataFramer(channel: .reliable)
+        XCTAssertEqual(try receiver.receive(NetherNetDataFramer.frame(message)), message)
+    }
+
+    func testNetherNetReliableFragmentsReassembleInCountdownOrder() throws {
+        var receiver = NetherNetDataFramer(channel: .reliable)
+        XCTAssertNil(try receiver.receive(Data([2]) + Data("part-1".utf8)))
+        XCTAssertNil(try receiver.receive(Data([1]) + Data("part-2".utf8)))
+        XCTAssertEqual(
+            try receiver.receive(Data([0]) + Data("part-3".utf8)),
+            Data("part-1part-2part-3".utf8)
+        )
+    }
+
+    func testNetherNetReliableFragmentSequenceMustCountDown() throws {
+        var receiver = NetherNetDataFramer(channel: .reliable)
+        XCTAssertNil(try receiver.receive(Data([2, 0x41])))
+        XCTAssertThrowsError(try receiver.receive(Data([0, 0x42]))) { error in
+            XCTAssertEqual(
+                error as? NetherNetFramingError,
+                .invalidFragmentSequence(expected: 1, received: 0)
+            )
+        }
+    }
+
+    func testNetherNetUnreliableChannelRejectsFragments() {
+        var receiver = NetherNetDataFramer(channel: .unreliable)
+        XCTAssertThrowsError(try receiver.receive(Data([1, 0x41]))) { error in
+            XCTAssertEqual(error as? NetherNetFramingError, .unreliableFragment)
+        }
+    }
+
+    func testNetherNetFramerEnforcesMessageSizeLimit() throws {
+        var receiver = NetherNetDataFramer(channel: .reliable, maximumMessageSize: 4)
+        XCTAssertThrowsError(try receiver.receive(Data([0]) + Data("12345".utf8))) { error in
+            XCTAssertEqual(error as? NetherNetFramingError, .messageTooLarge(limit: 4))
+        }
+    }
+
     func testProxyConfigurationDefaultsToNetherNet() throws {
         let endpoint = try BedrockEndpoint(host: "play.example.net")
         let configuration = BedrockProxyConfiguration(endpoint: endpoint)
