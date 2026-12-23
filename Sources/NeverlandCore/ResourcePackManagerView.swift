@@ -25,7 +25,7 @@ public struct ResourcePackManagerView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Import Resource Pack")
                                 .font(.headline)
-                            Text("MCpack, MCaddon, ZIP")
+                            Text("MCpack, MCaddon, ZIP · manifest detection")
                                 .font(.caption)
                                 .foregroundStyle(.white.opacity(0.58))
                         }
@@ -49,6 +49,11 @@ public struct ResourcePackManagerView: View {
                 } else {
                     packList
                 }
+
+                Text("Selection is stored locally in Neverland. It does not activate packs on the Nintendo Switch yet.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.white.opacity(0.42))
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                 Spacer(minLength: 0)
             }
@@ -134,14 +139,20 @@ public struct ResourcePackManagerView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(pack.fileName)
+                Text(pack.metadata?.first?.name ?? pack.fileName)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
-                Text(pack.fileType.rawValue.uppercased())
+                Text(pack.metadata?.first.map { "\($0.versionLabel) · \(pack.fileType.rawValue.uppercased())" } ?? pack.fileType.rawValue.uppercased())
                     .font(.system(size: 10, weight: .medium))
-                    .tracking(1)
+                    .tracking(0.6)
                     .foregroundStyle(.white.opacity(0.45))
+                if let description = pack.metadata?.first?.packDescription, !description.isEmpty {
+                    Text(description)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.white.opacity(0.38))
+                        .lineLimit(2)
+                }
             }
 
             Spacer(minLength: 4)
@@ -153,7 +164,7 @@ public struct ResourcePackManagerView: View {
             }
 
             Toggle(
-                "Enabled",
+                "Selected",
                 isOn: Binding(
                     get: { pack.isEnabled },
                     set: { store.setEnabled($0, for: pack.id) }
