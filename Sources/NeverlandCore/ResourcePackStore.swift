@@ -22,14 +22,25 @@ public final class ResourcePackStore: ObservableObject {
             }
         }
 
-        let descriptor = try ResourcePackImportPolicy.descriptor(for: sourceURL.lastPathComponent)
+        var descriptor = try ResourcePackImportPolicy.descriptor(for: sourceURL.lastPathComponent)
+        descriptor.metadata = try? ResourcePackArchiveInspector.inspect(
+            fileURL: sourceURL,
+            fileType: descriptor.fileType
+        )
+
         let directory = try packsDirectory()
         let destinationName = descriptor.id.uuidString + "." + descriptor.fileType.rawValue
         let destinationURL = directory.appendingPathComponent(destinationName)
 
         try fileManager.copyItem(at: sourceURL, to: destinationURL)
         packs.append(descriptor)
-        try saveIndex()
+        do {
+            try saveIndex()
+        } catch {
+            packs.removeAll { $0.id == descriptor.id }
+            try? fileManager.removeItem(at: destinationURL)
+            throw error
+        }
     }
 
     public func setEnabled(_ enabled: Bool, for id: UUID) {
