@@ -104,6 +104,7 @@ public final class NetherNetLANDiscoveryService: ObservableObject {
         // the peer will consider delivery complete. This is transport support only:
         // WebRTC offer/answer negotiation is implemented by the next session layer.
         guard packet.type == 3,
+              packet.recipientID == networkID,
               let recipient = packet.recipientID,
               let nonce = packet.nonce,
               let sequence = packet.sequence,
