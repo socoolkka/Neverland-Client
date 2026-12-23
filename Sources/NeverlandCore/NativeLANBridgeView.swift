@@ -139,7 +139,7 @@ public struct NativeLANBridgeView: View {
               let scheme = url.scheme?.lowercased(),
               ["http", "https"].contains(scheme),
               url.host != nil else {
-            errorMessage = "Enter a valid HTTP or HTTPS NetherNet server URL."
+            errorMessage = "Enter an HTTPS NetherNet server URL, or an HTTP URL on your local network."
             return
         }
 
