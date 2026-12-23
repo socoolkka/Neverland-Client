@@ -23,7 +23,7 @@ public final class ResourcePackStore: ObservableObject {
         }
 
         var descriptor = try ResourcePackImportPolicy.descriptor(for: sourceURL.lastPathComponent)
-        descriptor.metadata = try? ResourcePackArchiveInspector.inspect(
+        descriptor.metadata = try ResourcePackArchiveInspector.inspect(
             fileURL: sourceURL,
             fileType: descriptor.fileType
         )
