@@ -24,6 +24,7 @@ public final class NetherNetLANDiscoveryService: ObservableObject {
     private let queue = DispatchQueue(label: "com.neverland.nethernet-discovery")
     private var serverCard: NetherNetServerCard?
     private var signalingSession = NetherNetSignalingSession()
+    private var activeWebRTCHost: NetherNetWebRTCHost?
     private var networkID = UInt64.random(in: 1...UInt64.max)
 
     public init() {}
@@ -65,6 +66,8 @@ public final class NetherNetLANDiscoveryService: ObservableObject {
         listener = nil
         serverCard = nil
         signalingSession.reset()
+        activeWebRTCHost?.close()
+        activeWebRTCHost = nil
         signalingState = .idle
         remoteCandidateCount = 0
         state = .stopped
@@ -109,7 +112,7 @@ public final class NetherNetLANDiscoveryService: ObservableObject {
         }
 
         if packet.type == 2, let text = packet.message {
-            processSignal(text)
+            processSignal(text, senderID: packet.senderID, connection: connection)
             return
         }
 
@@ -131,10 +134,10 @@ public final class NetherNetLANDiscoveryService: ObservableObject {
         send(acknowledgement, on: connection) { [weak self] in
             self?.reliableSignalsAcknowledged += 1
         }
-        processSignal(text)
+        processSignal(text, senderID: packet.senderID, connection: connection)
     }
 
-    private func processSignal(_ text: String) {
+    private func processSignal(_ text: String, senderID: UInt64, connection: NWConnection) {
         lastSignal = text
         guard let signal = try? NetherNetSignal.parse(text) else {
             lastSignalKind = nil
@@ -147,6 +150,43 @@ public final class NetherNetLANDiscoveryService: ObservableObject {
             try signalingSession.receive(signal)
             signalingState = signalingSession.state
             remoteCandidateCount = signalingSession.remoteCandidates.count
+
+            guard signal.kind == .connectRequest else { return }
+            activeWebRTCHost?.close()
+            let host = NetherNetWebRTCHost()
+            activeWebRTCHost = host
+            Task {
+                do {
+                    let answer = try await host.answer(to: signal.payload)
+                    let responseText = NetherNetSignal(
+                        kind: .connectResponse,
+                        connectionID: signal.connectionID,
+                        payload: answer
+                    ).encoded
+                    let response = try NetherNetDiscoveryCodec.message(
+                        senderID: networkID,
+                        recipientID: senderID,
+                        text: responseText
+                    )
+                    send(response, on: connection) { [weak self] in
+                        self?.signalingState = .answerReceived(connectionID: signal.connectionID)
+                    }
+                } catch {
+                    let failureText = NetherNetSignal(
+                        kind: .connectError,
+                        connectionID: signal.connectionID,
+                        payload: "WEBRTC_SETUP_FAILED"
+                    ).encoded
+                    if let failure = try? NetherNetDiscoveryCodec.message(
+                        senderID: networkID,
+                        recipientID: senderID,
+                        text: failureText
+                    ) {
+                        send(failure, on: connection) {}
+                    }
+                    signalingState = .failed(connectionID: signal.connectionID, code: "WEBRTC_SETUP_FAILED")
+                }
+            }
         } catch {
             // Ignore out-of-session signaling rather than corrupting the active session.
         }
