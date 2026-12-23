@@ -91,8 +91,10 @@ func Start(upstreamURL, serverName, levelName, version string, protocolVersion, 
 	if version == "" {
 		version = gameVersion
 	}
-	if protocolVersion <= 0 {
-		protocolVersion = protocolID
+	if protocolVersion != protocolID {
+		_ = discoveryListener.Close()
+		lastErr = fmt.Sprintf("upstream protocol %d is incompatible; this build requires %d (Bedrock 1.26.71)", protocolVersion, protocolID)
+		return "error: " + lastErr
 	}
 	if maxPlayers <= 0 {
 		maxPlayers = 10
