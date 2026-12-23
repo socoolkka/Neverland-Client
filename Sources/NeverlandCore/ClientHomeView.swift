@@ -18,7 +18,7 @@ public struct ClientHomeView: View {
                         Text("Client")
                             .font(.system(size: 38, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
-                        Text("Minecraft Bedrock for iOS")
+                        Text("Minecraft Bedrock · Switch + iPhone")
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.5))
                     }
@@ -36,11 +36,11 @@ public struct ClientHomeView: View {
                     .buttonStyle(.plain)
 
                     NavigationLink {
-                        BedrockProxyStatusView()
+                        LANBridgeStatusView()
                     } label: {
                         homeCard(
-                            title: "Bedrock Proxy",
-                            subtitle: "Connection layer development",
+                            title: "LAN Bridge",
+                            subtitle: "Connect Nintendo Switch over the same Wi-Fi",
                             symbol: "point.3.connected.trianglepath.dotted"
                         )
                     }
