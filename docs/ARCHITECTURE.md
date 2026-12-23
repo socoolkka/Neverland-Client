@@ -29,6 +29,12 @@ Build an original Minecraft Bedrock companion/client experience for iOS, inspire
 - Per-app traffic routing on iOS has management restrictions. Any transparent interception design must be validated against Apple's current deployment requirements before implementation.
 - Importing a pack into Neverland's sandbox does not automatically install or activate it in Minecraft.
 
+## Implemented NetherNet discovery
+
+The core includes a server capability probe for the documented `GET /v1/join` endpoint. It decodes the server metadata fields (name, protocol, version, level, player counts, and game type). The SwiftUI Server Check screen exposes this probe to the user.
+
+This is only capability discovery. It does not create a WebRTC PeerConnection, authenticate a Minecraft player, exchange SDP, open data channels, or forward Bedrock packets.
+
 ## Current implementation boundary
 
 The current code provides endpoint validation, a NetherNet-first transport configuration, a runtime protocol contract, and a status screen. It does not yet implement WebRTC signalling, NetherNet packet transport, RakNet forwarding, Minecraft authentication, a Network Extension, or an active proxy connection.
