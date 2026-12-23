@@ -78,6 +78,58 @@ final class NeverlandCoreTests: XCTestCase {
         XCTAssertThrowsError(try NetherNetSignal.parse("CONNECTREQUEST 1 "))
     }
 
+
+    func testNetherNetSignalingSessionCollectsOfferAndCandidates() throws {
+        var session = NetherNetSignalingSession()
+        try session.receive(NetherNetSignal(
+            kind: .connectRequest,
+            connectionID: 77,
+            payload: "v=0\\r\\na=ice-ufrag:remote"
+        ))
+        XCTAssertEqual(session.state, .offerReceived(connectionID: 77))
+        XCTAssertEqual(session.remoteOffer, "v=0\\r\\na=ice-ufrag:remote")
+
+        try session.receive(NetherNetSignal(
+            kind: .candidateAdd,
+            connectionID: 77,
+            payload: "candidate:1 1 udp 100 192.0.2.1 5000 typ host"
+        ))
+        XCTAssertEqual(session.remoteCandidates.count, 1)
+    }
+
+    func testNetherNetSignalingSessionAcceptsAnswerAndError() throws {
+        var session = NetherNetSignalingSession()
+        try session.receive(NetherNetSignal(kind: .connectRequest, connectionID: 9, payload: "offer"))
+        try session.receive(NetherNetSignal(kind: .connectResponse, connectionID: 9, payload: "answer"))
+        XCTAssertEqual(session.state, .answerReceived(connectionID: 9))
+        XCTAssertEqual(session.remoteAnswer, "answer")
+
+        try session.receive(NetherNetSignal(kind: .connectError, connectionID: 9, payload: "13"))
+        XCTAssertEqual(session.state, .failed(connectionID: 9, code: "13"))
+    }
+
+    func testNetherNetSignalingSessionRejectsSignalsForAnotherConnection() throws {
+        var session = NetherNetSignalingSession()
+        XCTAssertThrowsError(try session.receive(
+            NetherNetSignal(kind: .candidateAdd, connectionID: 1, payload: "candidate")
+        ))
+        try session.receive(NetherNetSignal(kind: .connectRequest, connectionID: 2, payload: "offer"))
+        XCTAssertThrowsError(try session.receive(
+            NetherNetSignal(kind: .connectResponse, connectionID: 3, payload: "answer")
+        ))
+    }
+
+    func testNetherNetSignalingSessionResetsAllPeerState() throws {
+        var session = NetherNetSignalingSession()
+        try session.receive(NetherNetSignal(kind: .connectRequest, connectionID: 5, payload: "offer"))
+        try session.receive(NetherNetSignal(kind: .candidateAdd, connectionID: 5, payload: "candidate"))
+        session.reset()
+        XCTAssertEqual(session.state, .idle)
+        XCTAssertNil(session.connectionID)
+        XCTAssertNil(session.remoteOffer)
+        XCTAssertTrue(session.remoteCandidates.isEmpty)
+    }
+
     func testNetherNetDiscoveryRequestRoundTrips() throws {
         let request = NetherNetDiscoveryPacket(type: 0, senderID: 0x1234567890abcdef)
         let encoded = try NetherNetDiscoveryCodec.encode(request)
