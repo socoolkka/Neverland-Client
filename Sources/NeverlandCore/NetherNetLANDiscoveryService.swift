@@ -13,6 +13,8 @@ public final class NetherNetLANDiscoveryService: ObservableObject {
 
     @Published public private(set) var state: State = .stopped
     @Published public private(set) var requestsAnswered = 0
+    @Published public private(set) var reliableSignalsAcknowledged = 0
+    @Published public private(set) var lastSignal: String?
 
     private var listener: NWListener?
     private let queue = DispatchQueue(label: "com.neverland.nethernet-discovery")
@@ -85,20 +87,46 @@ public final class NetherNetLANDiscoveryService: ObservableObject {
     }
 
     private func answerIfRequest(_ data: Data, on connection: NWConnection) {
-        guard
-            let packet = try? NetherNetDiscoveryCodec.decode(data),
-            NetherNetDiscoveryCodec.isDiscoveryRequest(packet),
-            let card = serverCard,
-            let response = try? NetherNetDiscoveryCodec.response(senderID: networkID, card: card)
-        else {
+        guard let packet = try? NetherNetDiscoveryCodec.decode(data) else { return }
+
+        if NetherNetDiscoveryCodec.isDiscoveryRequest(packet) {
+            guard
+                let card = serverCard,
+                let response = try? NetherNetDiscoveryCodec.response(senderID: networkID, card: card)
+            else { return }
+            send(response, on: connection) { [weak self] in
+                self?.requestsAnswered += 1
+            }
             return
         }
 
-        connection.send(content: response, completion: .contentProcessed { [weak self] error in
+        // NetherNet 26.70 reliable signaling messages must be acknowledged before
+        // the peer will consider delivery complete. This is transport support only:
+        // WebRTC offer/answer negotiation is implemented by the next session layer.
+        guard packet.type == 3,
+              let recipient = packet.recipientID,
+              let nonce = packet.nonce,
+              let sequence = packet.sequence,
+              let text = packet.message,
+              let acknowledgement = try? NetherNetDiscoveryCodec.acknowledgement(
+                senderID: networkID,
+                recipientID: packet.senderID,
+                nonce: nonce,
+                sequence: sequence
+              )
+        else { return }
+
+        lastSignal = text
+        send(acknowledgement, on: connection) { [weak self] in
+            self?.reliableSignalsAcknowledged += 1
+        }
+        _ = recipient
+    }
+
+    private func send(_ data: Data, on connection: NWConnection, completion: @escaping () -> Void) {
+        connection.send(content: data, completion: .contentProcessed { error in
             guard error == nil else { return }
-            Task { @MainActor in
-                self?.requestsAnswered += 1
-            }
+            Task { @MainActor in completion() }
         })
     }
 }
