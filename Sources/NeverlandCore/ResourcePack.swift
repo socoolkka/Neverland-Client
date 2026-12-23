@@ -1,18 +1,23 @@
 import Foundation
 
-public enum ResourcePackFileType: String, CaseIterable {
+public enum ResourcePackFileType: String, CaseIterable, Codable {
     case mcpack
     case mcaddon
     case zip
 }
 
-public struct ResourcePackDescriptor: Identifiable, Equatable {
+public struct ResourcePackDescriptor: Identifiable, Equatable, Codable {
     public let id: UUID
     public let fileName: String
     public let fileType: ResourcePackFileType
     public var isEnabled: Bool
 
-    public init(id: UUID = UUID(), fileName: String, fileType: ResourcePackFileType, isEnabled: Bool = false) {
+    public init(
+        id: UUID = UUID(),
+        fileName: String,
+        fileType: ResourcePackFileType,
+        isEnabled: Bool = false
+    ) {
         self.id = id
         self.fileName = fileName
         self.fileType = fileType
