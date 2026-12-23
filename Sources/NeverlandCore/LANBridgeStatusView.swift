@@ -36,8 +36,10 @@ public struct LANBridgeStatusView: View {
 
                         TextField("https://server.example:19132", text: $serverURL)
                             .autocorrectionDisabled()
+#if os(iOS)
                             .textInputAutocapitalization(.never)
                             .keyboardType(.URL)
+#endif
                             .padding(13)
                             .background(Color.white.opacity(0.08))
                             .clipShape(RoundedRectangle(cornerRadius: 11))
