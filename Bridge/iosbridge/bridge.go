@@ -21,6 +21,7 @@ type bridgeRuntime struct {
 	cancel    context.CancelFunc
 	listener  *minecraft.Listener
 	discovery *discovery.Listener
+	serverData *discovery.ServerData
 	upstream  string
 	players   atomic.Int32
 }
@@ -100,7 +101,7 @@ func Start(upstreamURL, serverName, levelName, version string, protocolVersion, 
 		gameType = discovery.GameTypeSurvival
 	}
 
-	discoveryListener.ServerData(&discovery.ServerData{
+	serverData := &discovery.ServerData{
 		ServerName:            serverName,
 		Protocol:              protocolVersion,
 		Version:               version,
@@ -112,7 +113,8 @@ func Start(upstreamURL, serverName, levelName, version string, protocolVersion, 
 		AcceptsSelfSignedAuth: true,
 		Nonce:                 hex.EncodeToString(nonceBytes),
 		ConnectionType:        4,
-	})
+	}
+	discoveryListener.ServerData(serverData)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	network := minecraft.NetherNet{Signaling: discoveryListener}
@@ -128,6 +130,7 @@ func Start(upstreamURL, serverName, levelName, version string, protocolVersion, 
 		cancel:    cancel,
 		listener:  gameListener,
 		discovery: discoveryListener,
+		serverData: serverData,
 		upstream:  normalized,
 	}
 	current = runtime
@@ -213,12 +216,16 @@ func acceptLoop(ctx context.Context, runtime *bridgeRuntime) {
 			continue
 		}
 		runtime.players.Add(1)
+		updateAdvertisedPlayerCount(runtime)
 		go proxySession(ctx, runtime, clientConn)
 	}
 }
 
 func proxySession(ctx context.Context, runtime *bridgeRuntime, client *minecraft.Conn) {
-	defer runtime.players.Add(-1)
+	defer func() {
+		runtime.players.Add(-1)
+		updateAdvertisedPlayerCount(runtime)
+	}()
 	defer client.Close()
 
 	upstreamClient := endpoint.NewClient()
@@ -270,4 +277,10 @@ func relayPackets(source, destination *minecraft.Conn, done chan<- struct{}) {
 			return
 		}
 	}
+}
+
+func updateAdvertisedPlayerCount(runtime *bridgeRuntime) {
+	data := *runtime.serverData
+	data.PlayerCount = runtime.players.Load()
+	runtime.discovery.ServerData(&data)
 }
