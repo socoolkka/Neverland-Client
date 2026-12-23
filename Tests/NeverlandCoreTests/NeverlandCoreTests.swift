@@ -51,6 +51,33 @@ final class NeverlandCoreTests: XCTestCase {
         XCTAssertThrowsError(try ResourcePackManifestParser.parse(json))
     }
 
+
+    func testNetherNetSignalParsesSDPOfferWithoutLosingWhitespace() throws {
+        let sdp = "v=0\\r\\no=- 123 2 IN IP4 0.0.0.0\\r\\na=ice-ufrag:abc def\\r\\n"
+        let signal = try NetherNetSignal.parse("CONNECTREQUEST 987 " + sdp)
+        XCTAssertEqual(signal.kind, .connectRequest)
+        XCTAssertEqual(signal.connectionID, 987)
+        XCTAssertEqual(signal.payload, sdp)
+        XCTAssertEqual(try NetherNetSignal.parse(signal.encoded), signal)
+    }
+
+    func testNetherNetSignalParsesCandidateAndError() throws {
+        let candidate = try NetherNetSignal.parse("CANDIDATEADD 42 candidate:1 1 udp 123 192.168.1.2 5000 typ host")
+        XCTAssertEqual(candidate.kind, .candidateAdd)
+        XCTAssertEqual(candidate.payload, "candidate:1 1 udp 123 192.168.1.2 5000 typ host")
+
+        let error = try NetherNetSignal.parse("CONNECTERROR 42 13")
+        XCTAssertEqual(error.kind, .connectError)
+        XCTAssertEqual(error.payload, "13")
+    }
+
+    func testNetherNetSignalRejectsMalformedEnvelope() {
+        XCTAssertThrowsError(try NetherNetSignal.parse("CONNECTREQUEST"))
+        XCTAssertThrowsError(try NetherNetSignal.parse("CONNECTREQUEST not-a-number offer"))
+        XCTAssertThrowsError(try NetherNetSignal.parse("UNKNOWN 1 data"))
+        XCTAssertThrowsError(try NetherNetSignal.parse("CONNECTREQUEST 1 "))
+    }
+
     func testNetherNetDiscoveryRequestRoundTrips() throws {
         let request = NetherNetDiscoveryPacket(type: 0, senderID: 0x1234567890abcdef)
         let encoded = try NetherNetDiscoveryCodec.encode(request)
