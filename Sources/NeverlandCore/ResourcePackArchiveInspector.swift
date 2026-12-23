@@ -47,7 +47,7 @@ public enum ResourcePackArchiveInspector {
 
         var results: [ResourcePackMetadata] = []
         let temporaryDirectory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("NeverlandAddon-(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("NeverlandAddon-" + UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: temporaryDirectory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: temporaryDirectory) }
 
@@ -55,20 +55,24 @@ public enum ResourcePackArchiveInspector {
             guard entry.uncompressedSize <= Int64(maximumNestedArchiveSize) else {
                 throw ResourcePackImportError.archiveTooLarge
             }
-            let nestedURL = temporaryDirectory.appendingPathComponent("(index).mcpack")
+            let nestedURL = temporaryDirectory.appendingPathComponent(String(index) + ".mcpack")
             _ = FileManager.default.createFile(atPath: nestedURL.path, contents: nil)
             let handle = try FileHandle(forWritingTo: nestedURL)
-            defer { try? handle.close() }
 
             var written = 0
-            try archive.extract(entry) { chunk in
-                written += chunk.count
-                guard written <= maximumNestedArchiveSize else {
-                    throw ResourcePackImportError.archiveTooLarge
+            do {
+                try archive.extract(entry) { chunk in
+                    written += chunk.count
+                    guard written <= maximumNestedArchiveSize else {
+                        throw ResourcePackImportError.archiveTooLarge
+                    }
+                    try handle.write(contentsOf: chunk)
                 }
-                try handle.write(contentsOf: chunk)
+                try handle.close()
+            } catch {
+                try? handle.close()
+                throw error
             }
-            try handle.close()
             results.append(contentsOf: try inspectArchive(at: nestedURL))
         }
 
