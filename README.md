@@ -1,40 +1,44 @@
 # Neverland Client
 
-An original iOS Minecraft Bedrock client project, targeting a Nintendo Switch + iPhone LAN setup inspired by Flarial.
+An original iOS companion bridge for Minecraft Bedrock on Nintendo Switch.
 
-## Product target
+## Target setup
 
 - Minecraft Bedrock runs on Nintendo Switch.
 - Neverland Client runs on iPhone.
-- Both devices connect to the same Wi-Fi network.
-- The Switch should discover Neverland as a LAN world.
-- Neverland should connect to the selected Bedrock destination and provide supported client-side features.
+- Both devices use the same Wi-Fi network.
+- Neverland advertises a NetherNet LAN world and forwards Switch gameplay sessions to a compatible upstream Bedrock server.
 
-## Current status
+## Native bridge implementation
 
-The repository currently contains:
-- Swift package foundation and SwiftUI screens
-- Native iOS app target (`project.yml` and `App/NeverlandApp.swift`)
-- XcodeGen-based iOS Simulator build in CI
-- Dark Neverland home screen
-- Resource Pack Manager with iOS document picker
-- Local import and persistence for `.mcpack`, `.mcaddon`, and `.zip` files
-- ZIP archive inspection and Bedrock `manifest.json` metadata parsing
-- Local selection state, share, and delete actions
-- NetherNet /v1/join server metadata checker
-- Initial LAN Bridge status screen and architecture plan
-- Unit tests and GitHub Actions CI (Swift package tests + iOS Simulator build artifact)
+The iOS app embeds a Go bridge built as an XCFramework by GitHub Actions.
 
-**Current testable milestone:** the app builds for iOS Simulator, and the Network Test screen can send a real STUN UDP Binding Request and a single authenticated ICE connectivity check when supplied with a compatible peer's candidate and credentials. The simulator build is published as a GitHub Actions artifact. A physical-iPhone IPA still requires Apple signing assets as described in [iOS signing setup](docs/IOS_SIGNING.md).\n\n**The LAN bridge is not working yet.** The iPhone does not currently advertise a Minecraft-compatible LAN world, accept a Switch connection, authenticate to an upstream world, or forward game traffic. The server checker only reads metadata. Imported resource packs remain inside Neverland and are not applied to Minecraft.
+- gophertunnel handles Bedrock login, encryption, spawn negotiation and packet forwarding.
+- go-nethernet provides WebRTC data channels and LAN signaling.
+- go-nethernet/discovery advertises the world on UDP 7551.
+- Incoming Switch sessions are connected to the configured upstream NetherNet endpoint.
 
-## Architecture direction
+The target is Minecraft Bedrock 1.26.71, protocol 2259. This hotfix uses the same protocol number as 1.26.70 and reports no packet changes.
 
-See [Flarial-style LAN architecture](docs/FLARIAL_ARCHITECTURE.md). In particular, a simple LAN redirector is not equivalent to Flarial's modded client: after a Transfer packet, gameplay traffic bypasses the phone. Neverland's full target requires a local Bedrock host plus an authenticated upstream client and a packet bridge.
+## iPhone build
 
-## Swift package
+The KSign workflow builds the Go iOS framework, links it into the app, and packages an unsigned device IPA. Import that IPA into KSign and sign it with a certificate/profile valid for the device.
 
-Run the core tests on a Mac with Swift 5.9 or later:
+## LAN bridge requirements
 
-    swift test
+- Keep the iPhone and Switch on the same Wi-Fi.
+- The upstream destination must support NetherNet HTTP signaling at /v1/join. A RakNet-only server is not a compatible upstream.
+- Keep Neverland in the foreground while playing; iOS may suspend networking when the app is backgrounded.
 
-See [Architecture](docs/ARCHITECTURE.md), [iOS UI integration](docs/IOS_SETUP.md), [Flarial-style LAN architecture](docs/FLARIAL_ARCHITECTURE.md), and [Roadmap](docs/ROADMAP.md).
+## Important limits
+
+A successful build is not proof of a successful Switch join. The final validation still requires a physical Switch and a compatible upstream server.
+
+Imported resource-pack files are currently stored and managed by Neverland. They are not automatically injected into the Switch game. Switch-side code mods and HUD injection are not implemented.
+
+## Development checks
+
+- Swift: swift test
+- Go bridge: cd Bridge/iosbridge && go test ./...
+- iOS device build: GitHub Actions → Build unsigned IPA for KSign
+- Native bridge design: docs/SWITCH_NETHERNET_BRIDGE.md
