@@ -24,4 +24,25 @@ final class NeverlandCoreTests: XCTestCase {
     func testUnsupportedResourcePackExtensionIsRejected() {
         XCTAssertThrowsError(try ResourcePackImportPolicy.descriptor(for: "notes.txt"))
     }
+
+    func testProxyConfigurationDefaultsToNetherNet() throws {
+        let endpoint = try BedrockEndpoint(host: "play.example.net")
+        let configuration = BedrockProxyConfiguration(endpoint: endpoint)
+
+        XCTAssertEqual(configuration.transport, .netherNet)
+        XCTAssertEqual(configuration.endpoint.port, 19132)
+    }
+
+    func testProxyEndpointTrimsWhitespaceAndAcceptsCustomPort() throws {
+        let endpoint = try BedrockEndpoint(host: "  play.example.net  ", port: 25565)
+
+        XCTAssertEqual(endpoint.host, "play.example.net")
+        XCTAssertEqual(endpoint.port, 25565)
+    }
+
+    func testProxyEndpointRejectsInvalidValues() {
+        XCTAssertThrowsError(try BedrockEndpoint(host: "   "))
+        XCTAssertThrowsError(try BedrockEndpoint(host: "play.example.net", port: 0))
+        XCTAssertThrowsError(try BedrockEndpoint(host: "play.example.net", port: 65536))
+    }
 }
