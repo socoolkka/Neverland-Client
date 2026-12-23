@@ -25,13 +25,24 @@
 - [ ] Supported Minecraft handoff/import workflow
 - [ ] Verify actual in-game activation
 
-## Milestone 3 — Bedrock integration research
-- [ ] Verify current Bedrock networking requirements
-- [ ] Prototype connection handling separately from the app UI
-- [ ] Test iOS foreground/background lifecycle
-- [ ] Document what can and cannot be supported
+## Milestone 3 — Bedrock proxy foundation
+- [x] Define endpoint and transport configuration models
+- [x] Add a runtime lifecycle contract
+- [x] Set NetherNet as the preferred transport
+- [x] Document iOS Network Extension constraints
+- [ ] Implement NetherNet/WebRTC signalling
+- [ ] Implement authenticated transport establishment
+- [ ] Add packet/session forwarding
+- [ ] Add reconnect, timeout, and connection diagnostics
+- [ ] Verify against the current Minecraft iOS client and server versions
 
-## Milestone 4 — Verified in-game features
+## Milestone 4 — iOS integration
+- [ ] Choose a supported integration architecture
+- [ ] Create the required app and extension targets, if applicable
+- [ ] Verify required Apple entitlements and distribution eligibility
+- [ ] Test foreground/background lifecycle on iPhone
+
+## Milestone 5 — Verified in-game features
 - [ ] Implement features through supported APIs or verified integration
 - [ ] Device testing on iPhone
 - [ ] Release and signing workflow
