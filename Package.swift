@@ -6,14 +6,12 @@ let package = Package(
     platforms: [.iOS(.v16), .macOS(.v13)],
     products: [.library(name: "NeverlandCore", targets: ["NeverlandCore"])],
     dependencies: [
-        .package(url: "https://github.com/weichsel/ZIPFoundation.git", from: "0.9.0"),
-        .package(url: "https://github.com/stasel/WebRTC.git", from: "154.0.0")
+        .package(url: "https://github.com/weichsel/ZIPFoundation.git", from: "0.9.0")
     ],
     targets: [
         .target(
             name: "NeverlandCore",
-            dependencies: [.product(name: "ZIPFoundation", package: "ZIPFoundation"),
-                .product(name: "WebRTC", package: "WebRTC")]
+            dependencies: [.product(name: "ZIPFoundation", package: "ZIPFoundation")]
         ),
         .testTarget(name: "NeverlandCoreTests", dependencies: ["NeverlandCore"])
     ]
