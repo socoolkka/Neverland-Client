@@ -6,6 +6,8 @@
     <string>Neverland Client</string>
     <key>CFBundleIdentifier</key>
     <string>com.neverland.client</string>
+    <key>CFBundleExecutable</key>
+    <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleName</key>
     <string>NeverlandClient</string>
     <key>CFBundlePackageType</key>
