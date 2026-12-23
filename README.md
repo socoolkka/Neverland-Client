@@ -1,18 +1,32 @@
 # Neverland Client
 
-An original iOS client project for Minecraft Bedrock.
+An original iOS Minecraft Bedrock client project, targeting a Nintendo Switch + iPhone LAN setup inspired by Flarial.
+
+## Product target
+
+- Minecraft Bedrock runs on Nintendo Switch.
+- Neverland Client runs on iPhone.
+- Both devices connect to the same Wi-Fi network.
+- The Switch should discover Neverland as a LAN world.
+- Neverland should connect to the selected Bedrock destination and provide supported client-side features.
 
 ## Current status
 
-The repository contains an early Swift foundation and SwiftUI screens:
-- Module registry foundation
+The repository currently contains:
+- Swift package foundation and SwiftUI screens
 - Dark Neverland home screen
 - Resource Pack Manager with iOS document picker
 - Local import and persistence for .mcpack, .mcaddon, and .zip files
 - Local enable/disable state, share, and delete actions
+- NetherNet /v1/join server metadata checker
+- Initial LAN Bridge status screen and architecture plan
 - Unit tests and GitHub Actions CI
 
-**This is not yet a working Minecraft proxy or a finished installable iOS app.** The pack manager currently stores imported files inside Neverland. Its enabled state does not activate packs inside Minecraft. Minecraft handoff, archive inspection, manifest parsing, proxy networking, and in-game HUD integration are not implemented.
+**The LAN bridge is not working yet.** The iPhone does not currently advertise a Minecraft-compatible LAN world, accept a Switch connection, authenticate to an upstream world, or forward game traffic. The server checker only reads metadata. Imported resource packs remain inside Neverland and are not applied to Minecraft.
+
+## Architecture direction
+
+See [Flarial-style LAN architecture](docs/FLARIAL_ARCHITECTURE.md). In particular, a simple LAN redirector is not equivalent to Flarial's modded client: after a Transfer packet, gameplay traffic bypasses the phone. Neverland's full target requires a local Bedrock host plus an authenticated upstream client and a packet bridge.
 
 ## Swift package
 
@@ -20,4 +34,4 @@ Run the core tests on a Mac with Swift 5.9 or later:
 
     swift test
 
-See [Architecture](docs/ARCHITECTURE.md), [iOS UI integration](docs/IOS_SETUP.md), and [Roadmap](docs/ROADMAP.md).
+See [Architecture](docs/ARCHITECTURE.md), [iOS UI integration](docs/IOS_SETUP.md), [Flarial-style LAN architecture](docs/FLARIAL_ARCHITECTURE.md), and [Roadmap](docs/ROADMAP.md).
