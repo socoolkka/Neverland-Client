@@ -29,8 +29,6 @@ public struct BedrockServerProbeView: View {
                         .foregroundStyle(.white.opacity(0.55))
 
                     TextField("https://server.example", text: $serverURL)
-                        .textInputAutocapitalization(.never)
-                        .keyboardType(.URL)
                         .autocorrectionDisabled()
                         .padding(14)
                         .background(Color.white.opacity(0.08))
