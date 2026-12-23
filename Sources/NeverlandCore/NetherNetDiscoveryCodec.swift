@@ -107,7 +107,7 @@ public enum NetherNetDiscoveryCodec {
         let type = try cursor.readUInt16()
         let sender = try cursor.readUInt64()
         let version = try cursor.readUInt64()
-        guard declaredLength == payload.count - 2 else { throw NetherNetDiscoveryError.invalidPacket }
+        guard declaredLength == payload.count else { throw NetherNetDiscoveryError.invalidPacket }
         return NetherNetDiscoveryPacket(
             type: type,
             senderID: sender,
