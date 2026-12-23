@@ -7,19 +7,23 @@
 - [x] Unit tests
 - [ ] Run CI and verify tests
 
-## Milestone 1 — iOS app shell
-- [ ] SwiftUI app target and navigation
-- [ ] Dark Neverland theme
-- [ ] Module list and toggles
-- [ ] Settings and profile screens
+## Milestone 1 — iOS UI foundation
+- [x] SwiftUI home screen
+- [x] Dark Neverland theme
+- [x] Resource Pack Manager screen
+- [x] iOS document picker for pack files
+- [x] Local pack library persistence
+- [x] Enable/disable local library state
+- [x] Share and delete imported files
+- [ ] Xcode iOS app target and signed device build
 
-## Milestone 2 — Resource Pack Manager
-- [ ] iOS document picker
-- [ ] Import .mcpack, .mcaddon, and .zip
+## Milestone 2 — Resource Pack processing
 - [ ] Safe archive validation and extraction
 - [ ] Read and validate manifest.json
-- [ ] Pack library, search, enable/disable state, delete, export
+- [ ] Display pack name, description, UUID, and icon
+- [ ] Handle archives containing multiple packs
 - [ ] Supported Minecraft handoff/import workflow
+- [ ] Verify actual in-game activation
 
 ## Milestone 3 — Bedrock integration research
 - [ ] Verify current Bedrock networking requirements
