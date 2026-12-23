@@ -29,6 +29,9 @@
 - [x] Define endpoint and transport configuration models
 - [x] Add a runtime lifecycle contract
 - [x] Set NetherNet as the preferred transport
+- [x] Implement documented GET /v1/join capability probe
+- [x] Decode and validate server metadata
+- [x] Add server-check screen
 - [x] Document iOS Network Extension constraints
 - [ ] Implement NetherNet/WebRTC signalling
 - [ ] Implement authenticated transport establishment
