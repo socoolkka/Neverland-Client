@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -219,6 +220,13 @@ func RemoveResourcePack(id string) string {
 
 func readResourcePacks(path string) ([]*resource.Pack, error) {
 	if strings.ToLower(filepath.Ext(path)) != ".mcaddon" {
+		info, err := os.Stat(path)
+		if err != nil {
+			return nil, fmt.Errorf("stat resource pack: %w", err)
+		}
+		if info.Size() > maxResourcePackArchiveSize {
+			return nil, fmt.Errorf("resource pack exceeds the 128 MiB limit")
+		}
 		pack, err := resource.ReadPath(path)
 		if err != nil { return nil, fmt.Errorf("read resource pack: %w", err) }
 		return []*resource.Pack{pack}, nil
