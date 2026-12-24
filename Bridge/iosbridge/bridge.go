@@ -30,6 +30,7 @@ type bridgeRuntime struct {
 	serverData *discovery.ServerData
 	upstream  string
 	players   atomic.Int32
+	packIDs   map[string]struct{}
 }
 
 var (
@@ -140,6 +141,7 @@ func Start(upstreamURL, serverName, levelName, version string, protocolVersion, 
 		discovery: discoveryListener,
 		serverData: serverData,
 		upstream:  normalized,
+		packIDs:   make(map[string]struct{}),
 	}
 	current = runtime
 	lastErr = ""
