@@ -1,57 +1,40 @@
 # Roadmap
 
-## Milestone 0 — Foundation
-- [x] Swift package structure
-- [x] Basic module registry
-- [x] Resource-pack file type recognition
-- [x] Unit tests
-- [ ] Run CI and verify tests
+## Foundation and iOS app
+- [x] Swift package and SwiftUI app structure
+- [x] Dark Neverland interface
+- [x] iOS document picker and persistent resource-pack library
+- [x] Manifest inspection and pack metadata
+- [x] KSign unsigned-IPA workflow definition
+- [ ] Verify a successful device build and IPA artifact
 
-## Milestone 1 — iOS UI foundation
-- [x] SwiftUI home screen
-- [x] Dark Neverland theme
-- [x] Resource Pack Manager screen
-- [x] iOS document picker for pack files
-- [x] Local pack library persistence
-- [x] Enable/disable local library state
-- [x] Share and delete imported files
-- [ ] Xcode iOS app target and signed device build
-- [ ] Local Network privacy permission and device validation
+## Resource-pack pipeline
+- [x] Import .mcpack, .mcaddon, and .zip archives
+- [x] Store, select, disable, share, and delete imported packs
+- [x] Parse .mcpack and single-pack .zip files for Bedrock delivery
+- [x] Extract nested .mcpack files from .mcaddon archives
+- [x] Attach enabled packs to the local Bedrock listener
+- [x] Update pack selection while the bridge is running for new sessions
+- [ ] Verify Minecraft on Switch accepts and applies delivered packs
 
-## Milestone 2 — Resource Pack processing
-- [ ] Safe archive validation and extraction
-- [ ] Read and validate manifest.json
-- [ ] Display pack name, description, UUID, and icon
-- [ ] Handle archives containing multiple packs
-- [ ] Supported Minecraft handoff/import workflow
-- [ ] Verify actual in-game activation
+## Switch NetherNet bridge
+- [x] Target Bedrock 1.26.71 / protocol 2259
+- [x] UDP 7551 LAN discovery through go-nethernet
+- [x] NetherNet WebRTC signaling through go-nethernet
+- [x] Bedrock listener and login handling through gophertunnel
+- [x] Upstream NetherNet signaling client and STUN candidate gathering
+- [x] Bedrock spawn negotiation and bidirectional packet relay in source
+- [x] Start, stop, player-count, and error diagnostics
+- [ ] Build and link the Go XCFramework successfully on a macOS runner
+- [ ] Verify upstream server compatibility and offline-auth requirement
+- [ ] Complete Switch-to-upstream end-to-end test on physical devices
+- [ ] Verify reconnect and long-running session stability
 
-## Milestone 3 — Flarial-style LAN bridge
-- [x] Define Bedrock endpoint and transport configuration models
-- [x] Add a runtime lifecycle contract
-- [x] Set NetherNet as the preferred transport
-- [x] Implement documented GET /v1/join capability probe
-- [x] Decode and validate server metadata
-- [x] Add Switch + iPhone LAN Bridge status screen
-- [x] Document the difference between redirect-only and full client bridge architectures
-- [ ] Implement current NetherNet LAN discovery on UDP 7551
-- [ ] Verify discovery packet versions against current Switch Bedrock
-- [ ] Implement the local Bedrock join handshake
-- [x] Track NetherNet signaling sessions, offers, answers, candidates, and errors\n- [ ] Implement ICE-lite/STUN connectivity checks and UDP socket lifecycle\n- [ ] Implement authenticated upstream NetherNet connection
-- [ ] Implement Switch-to-upstream packet bridging
-- [ ] Add reconnect, timeout, and connection diagnostics
-- [ ] Verify with a physical Switch and current Minecraft versions
-
-## Milestone 4 — Client features
+## Client features
 - [ ] Define supported module APIs
-- [ ] Implement HUD and supported QoL modules
-- [ ] Connect resource-pack switching to a live session
-- [ ] Verify which features can be implemented without unsupported game modification
+- [ ] Implement supported HUD and QoL modules
+- [ ] Determine which features can be delivered through resource packs or network-side behavior
+- [ ] No native Switch process injection is planned
 
-## Milestone 5 — iOS integration and release
-- [ ] Choose and implement the native iOS networking runtime
-- [ ] Create the Xcode app target
-- [ ] Verify required Apple capabilities and signing
-- [ ] Test foreground/background lifecycle on iPhone
-- [ ] Build and sign an installable IPA
-- [ ] Complete end-to-end Switch device testing
+## Current blocker
+The latest GitHub Actions jobs are failing before a runner is allocated (runner ID 0, no build steps). The source changes therefore have not yet been compiled into a verified iOS app or IPA. Resolve the GitHub Actions runner/billing availability before treating the build milestones as complete.
