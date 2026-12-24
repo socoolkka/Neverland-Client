@@ -185,6 +185,9 @@ public struct ResourcePackManagerView: View {
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .contextMenu {
             Button(role: .destructive) {
+                if pack.isEnabled {
+                    updateRunningBridge(pack: pack, enabled: false)
+                }
                 store.delete(pack)
             } label: {
                 Label("Delete", systemImage: "trash")
