@@ -190,6 +190,12 @@ func PlayerCount() int32 {
 	return runtime.players.Load()
 }
 
+func LastError() string {
+	stateMu.Lock()
+	defer stateMu.Unlock()
+	return lastErr
+}
+
 const maxResourcePackArchiveSize = 128 << 20
 
 func AddResourcePack(path string) string {
@@ -318,13 +324,22 @@ func proxySession(ctx context.Context, runtime *bridgeRuntime, client *minecraft
 			}, nil
 		},
 	}).New()
+	sessionCtx, cancel := context.WithCancel(ctx)
+	stopClientCancel := context.AfterFunc(client.Context(), cancel)
+	defer func() {
+		stopClientCancel()
+		cancel()
+	}()
 	dialer := minecraft.Dialer{ClientData: client.ClientData(), IdentityData: client.IdentityData(), KeepXBLIdentityData: true}
 	server, err := dialer.DialContextNetwork(
-		client.Context(),
+		sessionCtx,
 		minecraft.NetherNet{Signaling: upstreamClient},
 		runtime.upstream,
 	)
 	if err != nil {
+		stateMu.Lock()
+		lastErr = fmt.Sprintf("Upstream connection failed: %v", err)
+		stateMu.Unlock()
 		_ = runtime.listener.Disconnect(client, "Upstream connection failed")
 		return
 	}
