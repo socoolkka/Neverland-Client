@@ -28,13 +28,14 @@ The KSign workflow builds the Go iOS framework, links it into the app, and packa
 
 - Keep the iPhone and Switch on the same Wi-Fi.
 - The upstream destination must support NetherNet HTTP signaling at /v1/join. A RakNet-only server is not a compatible upstream.
+- The current upstream dialer does not perform a second Microsoft/Xbox login. The upstream server must allow offline/unauthenticated Bedrock login; the incoming Switch session is authenticated locally and its player identity fields are forwarded, but its Microsoft login token is not transferable.
 - Keep Neverland in the foreground while playing; iOS may suspend networking when the app is backgrounded.
 
 ## Important limits
 
 A successful build is not proof of a successful Switch join. The final validation still requires a physical Switch and a compatible upstream server.
 
-Imported resource-pack files are currently stored and managed by Neverland. They are not automatically injected into the Switch game. Switch-side code mods and HUD injection are not implemented.
+Enabled .mcpack and single-pack .zip files are delivered to new Switch sessions through the Bedrock resource-pack handshake. .mcaddon archives are unpacked and their nested .mcpack files are delivered individually. Packs selected before bridge startup are loaded automatically; changing selection while the bridge is running updates the active listener for new sessions. The Switch may still ask the player to accept/download the packs. This does not install packs globally on the Switch. Switch-side code mods and HUD injection are not implemented.
 
 ## Development checks
 
