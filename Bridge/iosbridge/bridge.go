@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"strconv"
 	"strings"
@@ -197,6 +198,13 @@ func normalizeUpstream(raw string) (string, error) {
 	}
 	u.Path = ""
 	u.RawPath = ""
+	if u.Port() == "" {
+		port := "443"
+		if u.Scheme == "http" {
+			port = "80"
+		}
+		u.Host = net.JoinHostPort(u.Hostname(), port)
+	}
 	return strings.TrimRight(u.String(), "/"), nil
 }
 
