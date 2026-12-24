@@ -190,6 +190,10 @@ public struct NativeLANBridgeView: View {
     private func refreshStatus() {
         status = GoBridgeStatus()
         playerCount = GoBridgePlayerCount()
+        let bridgeError = GoBridgeLastError()
+        if !bridgeError.isEmpty {
+            errorMessage = bridgeError
+        }
     }
 
     private func statusCard(title: String, value: String, detail: String, symbol: String, tint: Color) -> some View {
