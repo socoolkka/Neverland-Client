@@ -7,31 +7,33 @@
 - Transport: NetherNet over WebRTC
 - Protocol 2259 is shared with 1.26.70; the 1.26.71 stable changelog reports no packet changes.
 
-## Implemented in this milestone
+## Implemented in source
 
-- NetherNetProtocol exposes the selected game and protocol versions.
-- NetherNetDataFramer removes the 1-byte NetherNet data-channel frame header.
-- Reliable channel fragments are reassembled in countdown order; malformed sequences and oversized messages are rejected.
-- Unreliable channel frames must use header 0 and are not reassembled.
-- Unit tests cover unfragmented messages, fragment reassembly, invalid ordering, unreliable-fragment rejection, and size limits.
+- The Swift core contains a NetherNet data-channel framing implementation and unit tests for complete messages, reliable fragment reassembly, malformed fragment ordering, unreliable frames, and message-size limits.
+- The Go bridge uses `go-nethernet/discovery` for UDP 7551 LAN discovery and NetherNet signaling.
+- The Go bridge uses `gophertunnel` and `go-nethernet` to accept the Switch-side Bedrock connection over WebRTC.
+- The bridge opens an upstream NetherNet session using the HTTP SDP offer/answer endpoint and STUN candidate gathering.
+- Bedrock login, encryption, spawn negotiation, and decoded packet relay are delegated to gophertunnel.
+- Imported `.mcpack`, single-pack `.zip`, and nested `.mcaddon` packs can be attached to the local listener and offered through the Bedrock resource-pack handshake.
+- The bridge exposes start, stop, status, player count, and last-error functions to Swift.
 
-## Required connection flow still missing
+## Remaining validation and constraints
 
-This is not yet a working Switch connection. A complete NetherNet host still needs:
+The source has not yet been confirmed by a successful iOS build. The recent GitHub Actions jobs failed before runner allocation (runner ID 0 and no executed steps), so they did not compile the Go bridge or Swift app. No IPA artifact has been produced from these changes.
 
-1. A real WebRTC PeerConnection implementation configured for data channels only.
-2. A signaling service implementing GET /v1/join and POST /v1/join/{networkId} with SDP offer/answer exchange.
-3. Minecraft client identity assertion validation and a signed server identity assertion in the SDP answer.
-4. Full ICE gathering and a reachable candidate for the iPhone host.
-5. ReliableDataChannel and UnreliableDataChannel creation/acceptance and wiring to the Bedrock packet pipeline.
-6. Bedrock login, encryption handshake, player authentication, packet processing, and session lifecycle.
-7. An end-to-end test against an actual Switch running Bedrock 1.26.71.
+The outbound upstream dialer does not perform a second Microsoft/Xbox login. The Switch session is authenticated at the local listener, and its identity fields are forwarded in an offline-style upstream login. The upstream server must therefore allow offline/unauthenticated Bedrock login. An upstream requiring online Xbox authentication is not supported by this build.
 
-The Mojang partner guide specifies HTTP SDP signaling, identity assertions, WebRTC data channels, and the one-byte framing protocol. UDP discovery alone does not complete the connection.
+The following still require successful CI and real-device verification:
+
+1. Confirm gomobile can build the Go bridge for iOS and Xcode can link the generated XCFramework.
+2. Confirm Switch LAN discovery and the WebRTC session negotiate successfully on the target network.
+3. Confirm the upstream server accepts the offline-style login and the full packet relay remains stable.
+4. Confirm imported packs are accepted and applied by Minecraft on Switch.
+5. Verify reconnects, app foreground/background behavior, and long-running sessions on a physical iPhone and Switch.
 
 ## Platform considerations
 
-The iPhone app must remain active while hosting unless networking is moved to a separately hosted service. iOS local-network permissions and background execution restrictions must be handled. A normal iOS app cannot inject code into the Nintendo Switch Minecraft process; this project is a network-side host/bridge, not a Switch-side native client mod.
+Keep the iPhone app in the foreground while hosting. iOS may suspend networking when the app is backgrounded. A normal iOS app cannot inject code into the Nintendo Switch Minecraft process; this project is a network-side host/bridge, not a Switch-side native client mod.
 
 ## References
 
