@@ -35,3 +35,23 @@ func TestNormalizeUpstreamRejectsArbitraryPaths(t *testing.T) {
 		t.Fatal("expected arbitrary path to be rejected")
 	}
 }
+
+func TestNormalizeUpstreamAddsDefaultHTTPSPort(t *testing.T) {
+	got, err := normalizeUpstream("https://example.invalid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != "https://example.invalid:443" {
+		t.Fatalf("unexpected normalized URL: %q", got)
+	}
+}
+
+func TestNormalizeUpstreamAddsDefaultHTTPPort(t *testing.T) {
+	got, err := normalizeUpstream("http://example.invalid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != "http://example.invalid:80" {
+		t.Fatalf("unexpected normalized URL: %q", got)
+	}
+}
