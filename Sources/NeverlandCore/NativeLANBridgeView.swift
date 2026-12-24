@@ -3,6 +3,7 @@ import SwiftUI
 import NeverlandBridge
 
 public struct NativeLANBridgeView: View {
+    @StateObject private var packStore = ResourcePackStore()
     @State private var serverURL = "https://"
     @State private var status = "stopped"
     @State private var playerCount: Int32 = 0
@@ -106,6 +107,14 @@ public struct NativeLANBridgeView: View {
                         tint: .green
                     )
 
+                    statusCard(
+                        title: "SELECTED RESOURCE PACKS",
+                        value: "\(packStore.packs.filter(\.isEnabled).count)",
+                        detail: "Enabled packs are sent to new Switch sessions through the Bedrock resource-pack handshake.",
+                        symbol: "shippingbox",
+                        tint: .green
+                    )
+
                     if let errorMessage {
                         Text(errorMessage)
                             .font(.system(size: 12))
@@ -162,6 +171,14 @@ public struct NativeLANBridgeView: View {
                 refreshStatus()
                 if result.hasPrefix("error:") {
                     errorMessage = String(result.dropFirst(7))
+                } else {
+                    for pack in packStore.packs where pack.isEnabled {
+                        let packResult = GoBridgeAddResourcePack(packStore.fileURL(for: pack).path)
+                        if packResult.hasPrefix("error:") {
+                            errorMessage = String(packResult.dropFirst(7))
+                            break
+                        }
+                    }
                 }
             } catch {
                 errorMessage = error.localizedDescription
