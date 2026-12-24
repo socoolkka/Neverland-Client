@@ -18,6 +18,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/df-mc/go-nethernet"
 	"github.com/df-mc/go-nethernet/discovery"
 	"github.com/df-mc/go-nethernet/endpoint"
 	"github.com/sandertv/gophertunnel/minecraft"
@@ -120,7 +121,7 @@ func Start(upstreamURL, serverName, levelName, version string, protocolVersion, 
 		PlayerCount:           players,
 		MaxPlayerCount:        maxPlayers,
 		AcceptsOnlineAuth:     true,
-		AcceptsSelfSignedAuth: true,
+		AcceptsSelfSignedAuth: false,
 		Nonce:                 hex.EncodeToString(nonceBytes),
 		ConnectionType:        4,
 	}
@@ -308,7 +309,15 @@ func proxySession(ctx context.Context, runtime *bridgeRuntime, client *minecraft
 	}()
 	defer client.Close()
 
-	upstreamClient := endpoint.NewClient()
+	upstreamClient := (endpoint.ClientConfig{
+		Credentials: func(context.Context) (*nethernet.Credentials, error) {
+			return &nethernet.Credentials{
+				ICEServers: []nethernet.ICEServer{{
+					URLs: []string{"stun:stun.l.google.com:19302"},
+				}},
+			}, nil
+		},
+	}).New()
 	dialer := minecraft.Dialer{ClientData: client.ClientData(), IdentityData: client.IdentityData(), KeepXBLIdentityData: true}
 	server, err := dialer.DialContextNetwork(
 		client.Context(),
