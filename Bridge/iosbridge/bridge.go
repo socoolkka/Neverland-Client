@@ -26,13 +26,13 @@ import (
 )
 
 type bridgeRuntime struct {
-	cancel    context.CancelFunc
-	listener  *minecraft.Listener
-	discovery *discovery.Listener
+	cancel     context.CancelFunc
+	listener   *minecraft.Listener
+	discovery  *discovery.Listener
 	serverData *discovery.ServerData
-	upstream  string
-	players   atomic.Int32
-	packIDs   map[string]struct{}
+	upstream   string
+	players    atomic.Int32
+	packIDs    map[string]struct{}
 }
 
 var (
@@ -138,12 +138,12 @@ func Start(upstreamURL, serverName, levelName, version string, protocolVersion, 
 	}
 
 	runtime := &bridgeRuntime{
-		cancel:    cancel,
-		listener:  gameListener,
-		discovery: discoveryListener,
+		cancel:     cancel,
+		listener:   gameListener,
+		discovery:  discoveryListener,
 		serverData: serverData,
-		upstream:  normalized,
-		packIDs:   make(map[string]struct{}),
+		upstream:   normalized,
+		packIDs:    make(map[string]struct{}),
 	}
 	current = runtime
 	lastErr = ""
@@ -200,11 +200,17 @@ const maxResourcePackArchiveSize = 128 << 20
 
 func AddResourcePack(path string) string {
 	packs, err := readResourcePacks(path)
-	if err != nil { return "error: " + err.Error() }
-	if len(packs) == 0 { return "error: no resource packs found in archive" }
+	if err != nil {
+		return "error: " + err.Error()
+	}
+	if len(packs) == 0 {
+		return "error: no resource packs found in archive"
+	}
 	stateMu.Lock()
 	defer stateMu.Unlock()
-	if current == nil { return "error: start the LAN bridge before adding resource packs" }
+	if current == nil {
+		return "error: start the LAN bridge before adding resource packs"
+	}
 	added := 0
 	for _, pack := range packs {
 		id := pack.UUID().String()
@@ -219,7 +225,9 @@ func AddResourcePack(path string) string {
 func RemoveResourcePack(id string) string {
 	stateMu.Lock()
 	defer stateMu.Unlock()
-	if current == nil { return "error: LAN bridge is not running" }
+	if current == nil {
+		return "error: LAN bridge is not running"
+	}
 	current.listener.RemoveResourcePack(id)
 	delete(current.packIDs, id)
 	return "removed"
@@ -235,25 +243,43 @@ func readResourcePacks(path string) ([]*resource.Pack, error) {
 			return nil, fmt.Errorf("resource pack exceeds the 128 MiB limit")
 		}
 		pack, err := resource.ReadPath(path)
-		if err != nil { return nil, fmt.Errorf("read resource pack: %w", err) }
+		if err != nil {
+			return nil, fmt.Errorf("read resource pack: %w", err)
+		}
 		return []*resource.Pack{pack}, nil
 	}
 	archive, err := zip.OpenReader(path)
-	if err != nil { return nil, fmt.Errorf("open mcaddon archive: %w", err) }
+	if err != nil {
+		return nil, fmt.Errorf("open mcaddon archive: %w", err)
+	}
 	defer archive.Close()
 	var packs []*resource.Pack
 	for _, file := range archive.File {
-		if !strings.EqualFold(filepath.Ext(file.Name), ".mcpack") { continue }
-		if file.UncompressedSize64 > maxResourcePackArchiveSize { return nil, fmt.Errorf("resource pack %q exceeds the 128 MiB limit", filepath.Base(file.Name)) }
+		if !strings.EqualFold(filepath.Ext(file.Name), ".mcpack") {
+			continue
+		}
+		if file.UncompressedSize64 > maxResourcePackArchiveSize {
+			return nil, fmt.Errorf("resource pack %q exceeds the 128 MiB limit", filepath.Base(file.Name))
+		}
 		reader, err := file.Open()
-		if err != nil { return nil, fmt.Errorf("open nested pack %q: %w", filepath.Base(file.Name), err) }
+		if err != nil {
+			return nil, fmt.Errorf("open nested pack %q: %w", filepath.Base(file.Name), err)
+		}
 		data, readErr := io.ReadAll(io.LimitReader(reader, maxResourcePackArchiveSize+1))
 		closeErr := reader.Close()
-		if readErr != nil { return nil, fmt.Errorf("read nested pack %q: %w", filepath.Base(file.Name), readErr) }
-		if closeErr != nil { return nil, fmt.Errorf("close nested pack %q: %w", filepath.Base(file.Name), closeErr) }
-		if len(data) > maxResourcePackArchiveSize { return nil, fmt.Errorf("resource pack %q exceeds the 128 MiB limit", filepath.Base(file.Name)) }
+		if readErr != nil {
+			return nil, fmt.Errorf("read nested pack %q: %w", filepath.Base(file.Name), readErr)
+		}
+		if closeErr != nil {
+			return nil, fmt.Errorf("close nested pack %q: %w", filepath.Base(file.Name), closeErr)
+		}
+		if len(data) > maxResourcePackArchiveSize {
+			return nil, fmt.Errorf("resource pack %q exceeds the 128 MiB limit", filepath.Base(file.Name))
+		}
 		pack, err := resource.Read(bytes.NewReader(data))
-		if err != nil { return nil, fmt.Errorf("parse nested pack %q: %w", filepath.Base(file.Name), err) }
+		if err != nil {
+			return nil, fmt.Errorf("parse nested pack %q: %w", filepath.Base(file.Name), err)
+		}
 		packs = append(packs, pack)
 	}
 	return packs, nil
@@ -293,8 +319,13 @@ func acceptLoop(ctx context.Context, runtime *bridgeRuntime) {
 				return
 			}
 			stateMu.Lock()
+			if current == runtime {
+				current = nil
+			}
 			lastErr = fmt.Sprintf("NetherNet accept failed: %v", err)
 			stateMu.Unlock()
+			runtime.cancel()
+			_ = runtime.discovery.Close()
 			return
 		}
 		clientConn, ok := rawConn.(*minecraft.Conn)
@@ -346,8 +377,8 @@ func proxySession(ctx context.Context, runtime *bridgeRuntime, client *minecraft
 	defer server.Close()
 
 	spawnErrors := make(chan error, 2)
-	go func() { spawnErrors <- client.StartGame(server.GameData()) }()
-	go func() { spawnErrors <- server.DoSpawn() }()
+	go func() { spawnErrors <- client.StartGameContext(sessionCtx, server.GameData()) }()
+	go func() { spawnErrors <- server.DoSpawnContext(sessionCtx) }()
 	for i := 0; i < 2; i++ {
 		if err := <-spawnErrors; err != nil {
 			_ = runtime.listener.Disconnect(client, "Could not start upstream world")

@@ -1,10 +1,13 @@
 #if canImport(NeverlandBridge)
 import SwiftUI
 import NeverlandBridge
+#if canImport(UIKit)
+import UIKit
+#endif
 
 public struct NativeLANBridgeView: View {
     @StateObject private var packStore = ResourcePackStore()
-    @State private var serverURL = "https://"
+    @AppStorage("upstreamURL") private var serverURL = "https://"
     @State private var status = "stopped"
     @State private var playerCount: Int32 = 0
     @State private var isStarting = false
@@ -140,6 +143,7 @@ public struct NativeLANBridgeView: View {
     private func toggleBridge() {
         if status == "advertising" {
             GoBridgeStop()
+            setKeepAwake(false)
             refreshStatus()
             return
         }
@@ -169,6 +173,7 @@ public struct NativeLANBridgeView: View {
                     Int32(clamping: info.gameType)
                 )
                 refreshStatus()
+                setKeepAwake(status == "advertising")
                 if result.hasPrefix("error:") {
                     errorMessage = String(result.dropFirst(7))
                 } else {
@@ -185,6 +190,13 @@ public struct NativeLANBridgeView: View {
             }
             isStarting = false
         }
+    }
+
+    private func setKeepAwake(_ enabled: Bool) {
+#if canImport(UIKit)
+        let preference = UserDefaults.standard.object(forKey: "keepScreenAwake") as? Bool ?? true
+        UIApplication.shared.isIdleTimerDisabled = enabled && preference
+#endif
     }
 
     private func refreshStatus() {

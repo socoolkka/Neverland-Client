@@ -37,7 +37,7 @@ This is only capability discovery. It does not create a WebRTC PeerConnection, a
 
 ## Current implementation boundary
 
-The current code provides endpoint validation, a NetherNet-first transport configuration, a runtime protocol contract, and a status screen. It does not yet implement WebRTC signalling, NetherNet packet transport, RakNet forwarding, Minecraft authentication, a Network Extension, or an active proxy connection.
+The Go bridge in `Bridge/iosbridge` implements LAN discovery, NetherNet WebRTC signaling, Bedrock login/encryption through gophertunnel, upstream dialing, spawn negotiation, bidirectional packet relay, and resource-pack delivery. Home routes to the native bridge screen when the XCFramework is linked; the Swift-only advertisement screen remains only as a fallback for builds without the framework. A successful compile is not proof of a Switch join: device IPA build, Switch discovery/join, pack acceptance, and long-session stability still require physical-device validation. Switch-side code/HUD injection and a second Microsoft/Xbox login for the upstream are not implemented.
 
 ## References
 

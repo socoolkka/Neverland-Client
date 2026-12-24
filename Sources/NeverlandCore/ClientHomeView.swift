@@ -36,7 +36,11 @@ public struct ClientHomeView: View {
                     .buttonStyle(.plain)
 
                     NavigationLink {
+#if canImport(NeverlandBridge)
+                        NativeLANBridgeView()
+#else
                         LANBridgeStatusView()
+#endif
                     } label: {
                         homeCard(
                             title: "LAN Bridge",
@@ -57,17 +61,16 @@ public struct ClientHomeView: View {
                     }
                     .buttonStyle(.plain)
 
-                    homeCard(
-                        title: "Modules",
-                        subtitle: "Module system foundation",
-                        symbol: "square.grid.2x2"
-                    )
-
-                    homeCard(
-                        title: "Settings",
-                        subtitle: "Client preferences and profiles",
-                        symbol: "slider.horizontal.3"
-                    )
+                    NavigationLink {
+                        ClientSettingsView()
+                    } label: {
+                        homeCard(
+                            title: "Settings",
+                            subtitle: "Upstream server and display preferences",
+                            symbol: "slider.horizontal.3"
+                        )
+                    }
+                    .buttonStyle(.plain)
 
                     Spacer()
 
