@@ -186,6 +186,61 @@ func PlayerCount() int32 {
 	return runtime.players.Load()
 }
 
+const maxResourcePackArchiveSize = 128 << 20
+
+func AddResourcePack(path string) string {
+	packs, err := readResourcePacks(path)
+	if err != nil { return "error: " + err.Error() }
+	if len(packs) == 0 { return "error: no resource packs found in archive" }
+	stateMu.Lock()
+	defer stateMu.Unlock()
+	if current == nil { return "error: start the LAN bridge before adding resource packs" }
+	added := 0
+	for _, pack := range packs {
+		id := pack.UUID().String()
+		current.listener.RemoveResourcePack(id)
+		current.listener.AddResourcePack(pack)
+		current.packIDs[id] = struct{}{}
+		added++
+	}
+	return fmt.Sprintf("added %d resource pack(s)", added)
+}
+
+func RemoveResourcePack(id string) string {
+	stateMu.Lock()
+	defer stateMu.Unlock()
+	if current == nil { return "error: LAN bridge is not running" }
+	current.listener.RemoveResourcePack(id)
+	delete(current.packIDs, id)
+	return "removed"
+}
+
+func readResourcePacks(path string) ([]*resource.Pack, error) {
+	if strings.ToLower(filepath.Ext(path)) != ".mcaddon" {
+		pack, err := resource.ReadPath(path)
+		if err != nil { return nil, fmt.Errorf("read resource pack: %w", err) }
+		return []*resource.Pack{pack}, nil
+	}
+	archive, err := zip.OpenReader(path)
+	if err != nil { return nil, fmt.Errorf("open mcaddon archive: %w", err) }
+	defer archive.Close()
+	var packs []*resource.Pack
+	for _, file := range archive.File {
+		if !strings.EqualFold(filepath.Ext(file.Name), ".mcpack") { continue }
+		if file.UncompressedSize64 > maxResourcePackArchiveSize { return nil, fmt.Errorf("resource pack %q exceeds the 128 MiB limit", filepath.Base(file.Name)) }
+		reader, err := file.Open()
+		if err != nil { return nil, fmt.Errorf("open nested pack %q: %w", filepath.Base(file.Name), err) }
+		data, readErr := io.ReadAll(io.LimitReader(reader, maxResourcePackArchiveSize+1))
+		closeErr := reader.Close()
+		if readErr != nil { return nil, fmt.Errorf("read nested pack %q: %w", filepath.Base(file.Name), readErr) }
+		if closeErr != nil { return nil, fmt.Errorf("close nested pack %q: %w", filepath.Base(file.Name), closeErr) }
+		if len(data) > maxResourcePackArchiveSize { return nil, fmt.Errorf("resource pack %q exceeds the 128 MiB limit", filepath.Base(file.Name)) }
+		pack, err := resource.Read(bytes.NewReader(data))
+		if err != nil { return nil, fmt.Errorf("parse nested pack %q: %w", filepath.Base(file.Name), err) }
+		packs = append(packs, pack)
+	}
+	return packs, nil
+}
 func normalizeUpstream(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	u, err := url.Parse(raw)
