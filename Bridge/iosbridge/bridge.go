@@ -301,7 +301,7 @@ func proxySession(ctx context.Context, runtime *bridgeRuntime, client *minecraft
 	defer client.Close()
 
 	upstreamClient := endpoint.NewClient()
-	dialer := minecraft.Dialer{ClientData: client.ClientData()}
+	dialer := minecraft.Dialer{ClientData: client.ClientData(), IdentityData: client.IdentityData(), KeepXBLIdentityData: true}
 	server, err := dialer.DialContextNetwork(
 		client.Context(),
 		minecraft.NetherNet{Signaling: upstreamClient},
