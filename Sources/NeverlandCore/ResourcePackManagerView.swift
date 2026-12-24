@@ -1,5 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
+#if canImport(NeverlandBridge)
+import NeverlandBridge
+#endif
 
 public struct ResourcePackManagerView: View {
     @StateObject private var store = ResourcePackStore()
@@ -50,7 +53,7 @@ public struct ResourcePackManagerView: View {
                     packList
                 }
 
-                Text("Selection is stored locally in Neverland. It does not activate packs on the Nintendo Switch yet.")
+                Text("Enable packs before starting the LAN Bridge. Selected packs are delivered to new Switch sessions; the game may ask you to download or accept them.")
                     .font(.system(size: 11))
                     .foregroundStyle(.white.opacity(0.42))
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -167,7 +170,10 @@ public struct ResourcePackManagerView: View {
                 "Selected",
                 isOn: Binding(
                     get: { pack.isEnabled },
-                    set: { store.setEnabled($0, for: pack.id) }
+                    set: { enabled in
+                        store.setEnabled(enabled, for: pack.id)
+                        updateRunningBridge(pack: pack, enabled: enabled)
+                    }
                 )
             )
             .labelsHidden()
@@ -184,6 +190,26 @@ public struct ResourcePackManagerView: View {
                 Label("Delete", systemImage: "trash")
             }
         }
+    }
+
+    private func updateRunningBridge(pack: ResourcePackDescriptor, enabled: Bool) {
+        #if canImport(NeverlandBridge)
+        guard GoBridgeStatus() == "advertising" else { return }
+        if enabled {
+            let result = GoBridgeAddResourcePack(store.fileURL(for: pack).path)
+            if result.hasPrefix("error:") {
+                importError = String(result.dropFirst(7))
+            }
+        } else {
+            for metadata in pack.metadata ?? [] {
+                let result = GoBridgeRemoveResourcePack(metadata.id)
+                if result.hasPrefix("error:") {
+                    importError = String(result.dropFirst(7))
+                    break
+                }
+            }
+        }
+        #endif
     }
 
     private func handleImport(_ result: Result<[URL], Error>) {
