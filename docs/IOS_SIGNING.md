@@ -23,7 +23,9 @@ The workflow builds for the physical iOS device SDK (`iphoneos`) with code signi
 
 ## Current feature status
 
-This workflow only creates an installable package for KSign. It does not mean the Switch join handshake, authenticated upstream Bedrock connection, packet bridge, resource-pack application to Minecraft, or in-game mods are complete. Those still require implementation and physical Switch testing.
+This workflow only creates an unsigned package for KSign. The repository now contains source implementations for Switch-side NetherNet hosting, the upstream Bedrock packet bridge, and local resource-pack delivery. These changes have not yet been compiled into a verified IPA because the latest GitHub Actions jobs failed before a runner was allocated. No IPA artifact is currently available.
+
+The upstream dialer does not perform a separate Microsoft/Xbox login; the upstream server must allow offline/unauthenticated Bedrock login. The final Switch join, resource-pack acceptance, and gameplay path still require a successful iOS build and physical Switch testing. Switch-side code mods and HUD injection are not implemented.
 
 
 Current build target: iOS 16 or later. The IPA is unsigned; import it into KSign and sign it with a certificate and provisioning profile that include the device.
