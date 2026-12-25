@@ -7,6 +7,7 @@ import UIKit
 
 public struct NativeLANBridgeView: View {
     @StateObject private var packStore = ResourcePackStore()
+    @StateObject private var signIn = MicrosoftSignInModel()
     @AppStorage("upstreamURL") private var serverURL = "https://"
     @State private var status = "stopped"
     @State private var playerCount: Int32 = 0
@@ -33,6 +34,8 @@ public struct NativeLANBridgeView: View {
                     Text("The iPhone advertises a NetherNet world on UDP 7551 and forwards Switch sessions to the upstream Bedrock server. Keep this app open and both devices on the same Wi-Fi.")
                         .font(.system(size: 13))
                         .foregroundStyle(.white.opacity(0.58))
+
+                    MicrosoftSignInCard(model: signIn)
 
                     VStack(alignment: .leading, spacing: 9) {
                         Text("UPSTREAM NETHERNET SERVER URL")
@@ -66,7 +69,7 @@ public struct NativeLANBridgeView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
                         .buttonStyle(.plain)
-                        .disabled(isStarting)
+                        .disabled(isStarting || (signIn.state != .signedIn && status != "advertising"))
 
                         Button {
                             refreshStatus()

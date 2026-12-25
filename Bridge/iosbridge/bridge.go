@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -22,7 +23,9 @@ import (
 	"github.com/df-mc/go-nethernet/discovery"
 	"github.com/df-mc/go-nethernet/endpoint"
 	"github.com/sandertv/gophertunnel/minecraft"
+	"github.com/sandertv/gophertunnel/minecraft/auth"
 	"github.com/sandertv/gophertunnel/minecraft/resource"
+	"golang.org/x/oauth2"
 )
 
 type bridgeRuntime struct {
@@ -41,6 +44,156 @@ var (
 	lastErr string
 )
 
+// loginState tracks the Microsoft device-auth login flow used to authenticate
+// to the upstream Bedrock server as the signed-in player. Swift polls this
+// through LoginStatus/LoginVerificationURI/LoginUserCode while the device-auth
+// screen is open.
+var (
+	loginMu        sync.Mutex
+	loginVerifyURI string
+	loginUserCode  string
+	loginStatus    = "idle" // idle | waiting | success | error
+	loginErr       string
+	loginToken     *oauth2.Token
+	loginCancel    context.CancelFunc
+)
+
+// BeginLogin starts a Microsoft device-auth login and returns immediately.
+// Call LoginStatus/LoginVerificationURI/LoginUserCode afterwards to show the
+// code to the player and detect completion.
+func BeginLogin() string {
+	loginMu.Lock()
+	if loginCancel != nil {
+		loginMu.Unlock()
+		return "error: a login is already in progress"
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	loginCancel = cancel
+	loginStatus = "waiting"
+	loginErr = ""
+	loginVerifyURI = ""
+	loginUserCode = ""
+	loginMu.Unlock()
+
+	go func() {
+		defer func() {
+			loginMu.Lock()
+			loginCancel = nil
+			loginMu.Unlock()
+		}()
+
+		device, err := auth.AndroidConfig.DeviceAuth(ctx)
+		if err != nil {
+			loginMu.Lock()
+			loginStatus = "error"
+			loginErr = err.Error()
+			loginMu.Unlock()
+			return
+		}
+		loginMu.Lock()
+		loginVerifyURI = device.VerificationURI
+		loginUserCode = device.UserCode
+		loginMu.Unlock()
+
+		token, err := auth.AndroidConfig.DeviceAccessToken(ctx, device)
+		loginMu.Lock()
+		defer loginMu.Unlock()
+		if err != nil {
+			loginStatus = "error"
+			loginErr = err.Error()
+			return
+		}
+		loginToken = token
+		loginStatus = "success"
+	}()
+	return "ok"
+}
+
+// CancelLogin stops an in-progress device-auth login.
+func CancelLogin() {
+	loginMu.Lock()
+	cancel := loginCancel
+	loginMu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+}
+
+// LoginStatus returns "idle", "waiting", "success" or "error".
+func LoginStatus() string {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	return loginStatus
+}
+
+// LoginVerificationURI returns the URL the player opens to enter LoginUserCode.
+func LoginVerificationURI() string {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	return loginVerifyURI
+}
+
+// LoginUserCode returns the code the player enters at LoginVerificationURI.
+func LoginUserCode() string {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	return loginUserCode
+}
+
+// LoginError returns the error message from a failed login attempt.
+func LoginError() string {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	return loginErr
+}
+
+// ExportToken returns the signed-in player's token as JSON, for Swift to save
+// to the Keychain. Empty if no one is signed in.
+func ExportToken() string {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	if loginToken == nil {
+		return ""
+	}
+	data, err := json.Marshal(loginToken)
+	if err != nil {
+		return ""
+	}
+	return string(data)
+}
+
+// ImportToken restores a token previously returned by ExportToken, e.g. after
+// reading it back from the Keychain on launch. Returns "ok" or "error: ...".
+func ImportToken(tokenJSON string) string {
+	var token oauth2.Token
+	if err := json.Unmarshal([]byte(tokenJSON), &token); err != nil {
+		return "error: " + err.Error()
+	}
+	loginMu.Lock()
+	loginToken = &token
+	loginStatus = "success"
+	loginMu.Unlock()
+	return "ok"
+}
+
+// SignOut clears the signed-in player's token.
+func SignOut() {
+	loginMu.Lock()
+	loginToken = nil
+	loginStatus = "idle"
+	loginMu.Unlock()
+}
+
+func currentTokenSource() oauth2.TokenSource {
+	loginMu.Lock()
+	token := loginToken
+	loginMu.Unlock()
+	if token == nil {
+		return nil
+	}
+	return auth.AndroidConfig.RefreshTokenSource(token)
+}
+
 const (
 	gameVersion = "1.26.71"
 	protocolID  = 2259
@@ -55,6 +208,10 @@ func Start(upstreamURL, serverName, levelName, version string, protocolVersion, 
 
 	if current != nil {
 		return "running"
+	}
+
+	if currentTokenSource() == nil {
+		return "error: sign in with your Microsoft account before starting the bridge"
 	}
 
 	normalized, err := normalizeUpstream(upstreamURL)
@@ -361,7 +518,15 @@ func proxySession(ctx context.Context, runtime *bridgeRuntime, client *minecraft
 		stopClientCancel()
 		cancel()
 	}()
-	dialer := minecraft.Dialer{ClientData: client.ClientData(), IdentityData: client.IdentityData(), KeepXBLIdentityData: true}
+	tokenSource := currentTokenSource()
+	if tokenSource == nil {
+		stateMu.Lock()
+		lastErr = "Upstream connection failed: not signed in with a Microsoft account"
+		stateMu.Unlock()
+		_ = runtime.listener.Disconnect(client, "Not signed in with a Microsoft account")
+		return
+	}
+	dialer := minecraft.Dialer{TokenSource: tokenSource}
 	server, err := dialer.DialContextNetwork(
 		sessionCtx,
 		minecraft.NetherNet{Signaling: upstreamClient},

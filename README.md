@@ -28,7 +28,7 @@ The KSign workflow builds the Go iOS framework, links it into the app, and packa
 
 - Keep the iPhone and Switch on the same Wi-Fi.
 - The upstream destination must support NetherNet HTTP signaling at /v1/join. A RakNet-only server is not a compatible upstream.
-- The current upstream dialer does not perform a second Microsoft/Xbox login. The upstream server must allow offline/unauthenticated Bedrock login; the incoming Switch session is authenticated locally and its player identity fields are forwarded, but its Microsoft login token is not transferable.
+- Sign in with your Microsoft account in the app before starting the bridge. The upstream connection authenticates as that account through the normal Xbox Live/device-auth flow; it does not reuse or forward the Switch session's own login.
 - Keep Neverland in the foreground while playing; iOS may suspend networking when the app is backgrounded.
 
 ## Important limits
