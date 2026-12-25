@@ -37,4 +37,4 @@
 - [ ] No native Switch process injection is planned
 
 ## Current blocker
-The latest GitHub Actions jobs are failing before a runner is allocated (runner ID 0, no build steps). The source changes therefore have not yet been compiled into a verified iOS app or IPA. Resolve the GitHub Actions runner/billing availability before treating the build milestones as complete.
+Private-repository Actions runs were blocked before a runner was allocated (account payments / spending limit, IPA run #54). The repository was made public on 2026-12-25 so standard macOS runners are free. A successful CI/IPA run, device install, and Switch end-to-end test are still required before treating the build milestones as complete.
