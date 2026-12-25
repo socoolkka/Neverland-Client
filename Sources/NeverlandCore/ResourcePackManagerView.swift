@@ -197,15 +197,15 @@ public struct ResourcePackManagerView: View {
 
     private func updateRunningBridge(pack: ResourcePackDescriptor, enabled: Bool) {
         #if canImport(NeverlandBridge)
-        guard GoBridgeStatus() == "advertising" else { return }
+        guard BridgeStatus() == "advertising" else { return }
         if enabled {
-            let result = GoBridgeAddResourcePack(store.fileURL(for: pack).path)
+            let result = BridgeAddResourcePack(store.fileURL(for: pack).path)
             if result.hasPrefix("error:") {
                 importError = String(result.dropFirst(7))
             }
         } else {
             for metadata in pack.metadata ?? [] {
-                let result = GoBridgeRemoveResourcePack(metadata.id)
+                let result = BridgeRemoveResourcePack(metadata.id)
                 if result.hasPrefix("error:") {
                     importError = String(result.dropFirst(7))
                     break

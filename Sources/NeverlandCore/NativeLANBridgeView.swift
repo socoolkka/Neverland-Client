@@ -142,7 +142,7 @@ public struct NativeLANBridgeView: View {
 
     private func toggleBridge() {
         if status == "advertising" {
-            GoBridgeStop()
+            BridgeStop()
             setKeepAwake(false)
             refreshStatus()
             return
@@ -162,7 +162,7 @@ public struct NativeLANBridgeView: View {
         Task {
             do {
                 let info = try await BedrockServerProbe().inspect(signalingServerURL: url)
-                let result = GoBridgeStart(
+                let result = BridgeStart(
                     url.absoluteString,
                     info.name,
                     info.level,
@@ -178,7 +178,7 @@ public struct NativeLANBridgeView: View {
                     errorMessage = String(result.dropFirst(7))
                 } else {
                     for pack in packStore.packs where pack.isEnabled {
-                        let packResult = GoBridgeAddResourcePack(packStore.fileURL(for: pack).path)
+                        let packResult = BridgeAddResourcePack(packStore.fileURL(for: pack).path)
                         if packResult.hasPrefix("error:") {
                             errorMessage = String(packResult.dropFirst(7))
                             break
@@ -200,9 +200,9 @@ public struct NativeLANBridgeView: View {
     }
 
     private func refreshStatus() {
-        status = GoBridgeStatus()
-        playerCount = GoBridgePlayerCount()
-        let bridgeError = GoBridgeLastError()
+        status = BridgeStatus()
+        playerCount = BridgePlayerCount()
+        let bridgeError = BridgeLastError()
         if !bridgeError.isEmpty {
             errorMessage = bridgeError
         }
