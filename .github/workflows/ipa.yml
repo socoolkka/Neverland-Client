@@ -28,7 +28,7 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/Vendor"
           "$(go env GOPATH)/bin/gomobile" bind -target=ios -iosversion=16.0 -o "$GITHUB_WORKSPACE/Vendor/NeverlandBridge.xcframework" .
           find "$GITHUB_WORKSPACE/Vendor/NeverlandBridge.xcframework" -path "*Headers*" -type f -maxdepth 8 -print
-          grep -R "GoBridge" "$GITHUB_WORKSPACE/Vendor/NeverlandBridge.xcframework" 
+          grep -R "BridgeStart" "$GITHUB_WORKSPACE/Vendor/NeverlandBridge.xcframework" --include="*.h" || { find "$GITHUB_WORKSPACE/Vendor/NeverlandBridge.xcframework" -name "*.h" -exec cat {} +; exit 1; } 
 
       - name: Install XcodeGen
         run: brew install xcodegen
